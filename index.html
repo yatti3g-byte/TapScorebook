@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>スコア書き方ナビ｜少年野球・学童野球のお母さん応援アプリ</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans JP & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+                        num: ['"Inter"', 'sans-serif'],
+                    },
+                    colors: {
+                        ivory: '#FAF8F5',
+                        turf: {
+                            50: '#F1F8F4',
+                            100: '#DCEFE3',
+                            500: '#2E7D32',
+                            600: '#1B5E20',
+                            700: '#144517',
+                        },
+                        clay: {
+                            50: '#FFF7ED',
+                            100: '#FFEDD5',
+                            500: '#EA580C',
+                            600: '#C2410C',
+                        },
+                        navy: {
+                            800: '#1E293B',
+                            900: '#0F172A',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #EFECE6;
+            color: #1E293B;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* カスタムスクロールバー非表示（横スクロールカテゴリ用） */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* モーダルアニメーション */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.97); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+        /* スコアブックのマス目背景パターン */
+        .score-grid-bg {
+            background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:py-6">
+
+    <!-- メインアプリコンテナ（スマホ幅〜タブレットで中央配置） -->
+    <div class="w-full max-w-md bg-ivory min-h-screen sm:min-h-[820px] sm:rounded-3xl sm:shadow-2xl sm:border sm:border-stone-200 flex flex-col relative overflow-hidden">
+
+        <!-- ヘッダーエリア -->
+        <header class="bg-turf-600 text-white px-4 pt-4 pb-3 shadow-md z-20 sticky top-0">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <!-- 野球ボールSVGアイコン -->
+                    <div class="w-9 h-9 rounded-full bg-white text-turf-600 flex items-center justify-center shadow-inner shrink-0">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="9.5" stroke="#1B5E20" stroke-width="2"/>
+                            <path d="M6.5 4.8C8.8 7.5 8.8 16.5 6.5 19.2" stroke="#EA580C" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="2 2"/>
+                            <path d="M17.5 4.8C15.2 7.5 15.2 16.5 17.5 19.2" stroke="#EA580C" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="2 2"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-bold tracking-wider bg-turf-700 text-turf-100 px-2 py-0.5 rounded-full">少年野球・学童野球対応</span>
+                        <h1 class="text-lg font-black tracking-tight leading-tight mt-0.5">スコア書き方ナビ</h1>
+                    </div>
+                </div>
+
+                <!-- 守備番号早見表ボタン -->
+                <button onclick="openPositionsModal()" class="bg-white/15 hover:bg-white/25 active:scale-95 transition text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 border border-white/20 shadow-sm shrink-0">
+                    <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+                    </svg>
+                    <span>守備番号</span>
+                </button>
+            </div>
+
+            <!-- 流派切り替えスイッチバー -->
+            <div class="mt-3 bg-turf-700/80 p-1.5 rounded-xl flex items-center justify-between border border-turf-500/40">
+                <span class="text-xs font-medium text-turf-100 pl-2 flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-amber-300" fill="currentColor" viewBox="0 0 20 20"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
+                    書き方スタイル：
+                </span>
+                <div class="flex bg-turf-900/50 rounded-lg p-0.5" role="group" aria-label="書き方流派切り替え">
+                    <button id="style-waseda" onclick="setNotationStyle('waseda')" class="px-3 py-1 rounded-md text-xs font-bold transition bg-white text-turf-700 shadow-sm">
+                        早稲田式 (標準)
+                    </button>
+                    <button id="style-keio" onclick="setNotationStyle('keio')" class="px-3 py-1 rounded-md text-xs font-bold transition text-turf-100 hover:text-white">
+                        慶應式
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- メインナビゲーションタブ（3タブ） -->
+        <nav class="bg-white border-b border-stone-200 px-3 pt-2 flex gap-1.5 sticky top-[106px] z-10">
+            <button id="tab-flow" onclick="switchTab('flow')" class="flex-1 py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-clay-500 text-clay-600 bg-clay-50/70 transition flex items-center justify-center gap-1">
+                <span>🧭</span> 質問で逆引き
+            </button>
+            <button id="tab-list" onclick="switchTab('list')" class="flex-1 py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition flex items-center justify-center gap-1">
+                <span>🔍</span> 一覧・検索
+            </button>
+            <button id="tab-fav" onclick="switchTab('fav')" class="flex-1 py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition flex items-center justify-center gap-1">
+                <span>★</span> よく見る <span id="fav-count-badge" class="bg-stone-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+            </button>
+        </nav>
+
+        <!-- コンテンツエリア -->
+        <main class="flex-1 p-4 pb-24 overflow-y-auto">
+
+            <!-- ========================================== -->
+            <!-- TAB 1: 質問フローで逆引き（迷ったらココ！） -->
+            <!-- ========================================== -->
+            <section id="view-flow" class="space-y-4">
+                <!-- パンくず・ステップ表示 -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200/80">
+                    <div class="flex items-center justify-between mb-3">
+                        <span id="flow-step-badge" class="text-xs font-bold bg-clay-100 text-clay-600 px-2.5 py-1 rounded-full">STEP 1 / 目の前の状況は？</span>
+                        <button id="flow-reset-btn" onclick="resetFlow()" class="hidden text-xs font-bold text-slate-500 hover:text-clay-600 flex items-center gap-1 bg-stone-100 px-2.5 py-1 rounded-lg active:scale-95 transition">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                            最初からやり直す
+                        </button>
+                    </div>
+
+                    <!-- 質問文 -->
+                    <h2 id="flow-question" class="text-base sm:text-lg font-extrabold text-navy-900 leading-snug mb-4">
+                        今、何が起きましたか？一番近いものを選んでください
+                    </h2>
+
+                    <!-- 選択肢コンテナ -->
+                    <div id="flow-options" class="space-y-2.5">
+                        <!-- JSで動的にボタンを描画 -->
+                    </div>
+
+                    <!-- 戻るボタン -->
+                    <div id="flow-back-wrap" class="hidden mt-4 pt-3 border-t border-stone-100">
+                        <button onclick="prevFlowStep()" class="text-xs font-bold text-slate-500 hover:text-slate-800 flex items-center gap-1 py-1">
+                            ← 1つ前の質問に戻る
+                        </button>
+                    </div>
+                </div>
+
+                <!-- よくある緊急質問ショートカット -->
+                <div class="bg-turf-50 rounded-2xl p-3.5 border border-turf-100">
+                    <p class="text-xs font-bold text-turf-700 mb-2 flex items-center gap-1">
+                        <span>⚡</span> 試合中によくパニックになる場面（1タップ）
+                    </p>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="openPlayDetail('furinige')" class="bg-white hover:bg-turf-100/50 text-turf-700 border border-turf-200 text-xs font-bold px-2.5 py-1.5 rounded-xl shadow-xs active:scale-95 transition">
+                            振り逃げ！
+                        </button>
+                        <button onclick="openPlayDetail('pos_change')" class="bg-white hover:bg-turf-100/50 text-turf-700 border border-turf-200 text-xs font-bold px-2.5 py-1.5 rounded-xl shadow-xs active:scale-95 transition">
+                            守備位置の交代
+                        </button>
+                        <button onclick="openPlayDetail('pinch_hitter')" class="bg-white hover:bg-turf-100/50 text-turf-700 border border-turf-200 text-xs font-bold px-2.5 py-1.5 rounded-xl shadow-xs active:scale-95 transition">
+                            代打が出た！
+                        </button>
+                        <button onclick="openPlayDetail('error_throw')" class="bg-white hover:bg-turf-100/50 text-turf-700 border border-turf-200 text-xs font-bold px-2.5 py-1.5 rounded-xl shadow-xs active:scale-95 transition">
+                            悪送球でセーフ
+                        </button>
+                        <button onclick="openPlayDetail('wp_pb')" class="bg-white hover:bg-turf-100/50 text-turf-700 border border-turf-200 text-xs font-bold px-2.5 py-1.5 rounded-xl shadow-xs active:scale-95 transition">
+                            暴投と捕逸の違い
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- TAB 2: 状況別一覧・キーワード検索             -->
+            <!-- ========================================== -->
+            <section id="view-list" class="hidden space-y-3">
+                <!-- 検索ボックス -->
+                <div class="relative">
+                    <input type="text" id="search-input" oninput="renderPlayList()" placeholder="例：振り逃げ、エラー、盗塁、バント、交代..." class="w-full bg-white border border-stone-300 focus:border-turf-500 focus:ring-2 focus:ring-turf-500/20 rounded-2xl pl-10 pr-9 py-3 text-sm font-medium outline-none shadow-xs">
+                    <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <button id="search-clear-btn" onclick="clearSearch()" class="hidden absolute right-3 top-3 text-slate-400 hover:text-slate-600 p-0.5">
+                        ✕
+                    </button>
+                </div>
+
+                <!-- カテゴリ横スクロールフィルタ -->
+                <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1" id="category-filters">
+                    <button onclick="setCategory('all')" data-cat="all" class="cat-btn bg-turf-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-full shrink-0 shadow-xs transition">
+                        すべて
+                    </button>
+                    <button onclick="setCategory('hit_err')" data-cat="hit_err" class="cat-btn bg-white text-slate-600 border border-stone-200 text-xs font-bold px-3.5 py-1.5 rounded-full shrink-0 transition">
+                        打撃・ヒット・エラー
+                    </button>
+                    <button onclick="setCategory('k_bb')" data-cat="k_bb" class="cat-btn bg-white text-slate-600 border border-stone-200 text-xs font-bold px-3.5 py-1.5 rounded-full shrink-0 transition">
+                        三振・四死球・振り逃げ
+                    </button>
+                    <button onclick="setCategory('runner')" data-cat="runner" class="cat-btn bg-white text-slate-600 border border-stone-200 text-xs font-bold px-3.5 py-1.5 rounded-full shrink-0 transition">
+                        ランナー・盗塁・暴投
+                    </button>
+                    <button onclick="setCategory('bunt_dp')" data-cat="bunt_dp" class="cat-btn bg-white text-slate-600 border border-stone-200 text-xs font-bold px-3.5 py-1.5 rounded-full shrink-0 transition">
+                        バント・犠飛・併殺
+                    </button>
+                    <button onclick="setCategory('sub')" data-cat="sub" class="cat-btn bg-white text-slate-600 border border-stone-200 text-xs font-bold px-3.5 py-1.5 rounded-full shrink-0 transition">
+                        選手交代・守備変更
+                    </button>
+                </div>
+
+                <!-- 件数表示 -->
+                <div class="flex items-center justify-between px-1">
+                    <span id="list-result-count" class="text-xs font-bold text-slate-500">全 16 件の書き方ガイド</span>
+                </div>
+
+                <!-- プレーカード一覧 -->
+                <div id="play-list-container" class="space-y-2.5">
+                    <!-- JSで動的にカードを生成 -->
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- TAB 3: お気に入り（★よく見る）               -->
+            <!-- ========================================== -->
+            <section id="view-fav" class="hidden space-y-3">
+                <div class="bg-amber-50 border border-amber-200/80 rounded-2xl p-3.5 flex items-start gap-2.5">
+                    <span class="text-lg leading-none">⭐</span>
+                    <p class="text-xs text-amber-900 leading-relaxed">
+                        各カードの右上にある<strong>「★」</strong>をタップすると、ここに保存されます。試合前に迷いやすいプレーを登録しておくと便利です！
+                    </p>
+                </div>
+                <div id="fav-list-container" class="space-y-2.5">
+                    <!-- JSで動的に描画 -->
+                </div>
+            </section>
+
+        </main>
+
+        <!-- フッター注意書き -->
+        <footer class="bg-stone-100 border-t border-stone-200 px-4 py-3 text-center text-[11px] text-slate-500">
+            ※チームや連盟によって独自ルールがある場合は、チームの先輩スコアラーさんの書き方を優先してくださいね⚾
+        </footer>
+
+        <!-- ========================================================== -->
+        <!-- モーダル1：書き方回答詳細カード（SVG図解・ポイント・注意点） -->
+        <!-- ========================================================== -->
+        <div id="detail-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-navy-900/60 backdrop-blur-xs p-0 sm:p-4">
+            <div class="bg-white w-full max-w-md max-h-[92vh] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
+                <!-- モーダル上部バー -->
+                <div class="px-4 py-3 bg-stone-50 border-b border-stone-200 flex items-center justify-between shrink-0">
+                    <span id="modal-category-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-turf-100 text-turf-700">カテゴリ</span>
+                    <div class="flex items-center gap-2">
+                        <!-- お気に入りボタン -->
+                        <button id="modal-fav-btn" onclick="toggleCurrentFavorite()" class="p-2 rounded-full hover:bg-stone-200/70 transition active:scale-90" aria-label="お気に入り登録">
+                            <svg id="modal-fav-icon" class="w-6 h-6 text-slate-300" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                            </svg>
+                        </button>
+                        <!-- 閉じるボタン -->
+                        <button onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-stone-200 hover:bg-stone-300 text-slate-700 font-bold flex items-center justify-center transition">
+                            ✕
+                        </button>
+                    </div>
+                </div>
+
+                <!-- モーダルスクロール本体 -->
+                <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+                    <!-- 目の前の状況タイトル -->
+                    <div>
+                        <p class="text-xs font-bold text-clay-600 mb-1">目の前で起きたこと</p>
+                        <h3 id="modal-title" class="text-lg font-black text-navy-900 leading-snug">タイトル</h3>
+                    </div>
+
+                    <!-- 結論の記号ボックス -->
+                    <div class="bg-turf-50 border-2 border-turf-500 rounded-2xl p-3.5 text-center relative">
+                        <span class="text-[11px] font-bold text-turf-700 bg-white px-2.5 py-0.5 rounded-full border border-turf-200 inline-block mb-1">
+                            結論・スコアに書く記号（<span id="modal-style-label">早稲田式</span>）
+                        </span>
+                        <div id="modal-symbol" class="text-2xl sm:text-3xl font-black text-turf-700 tracking-wide my-1">
+                            E3 / 6E
+                        </div>
+                        <p id="modal-symbol-sub" class="text-xs font-medium text-slate-600">補足説明</p>
+                    </div>
+
+                    <!-- SVGスコアマス目図解エリア -->
+                    <div class="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 score-grid-bg">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-extrabold text-navy-800 flex items-center gap-1">
+                                <span>✏️</span> スコアブックの記入イメージ
+                            </span>
+                            <span class="text-[10px] font-bold text-slate-500 bg-white px-2 py-0.5 rounded border border-stone-200">赤字＝今回書くところ</span>
+                        </div>
+                        <div id="modal-svg-container" class="flex justify-center items-center py-1">
+                            <!-- インラインSVGがここに挿入されます -->
+                        </div>
+                        <p id="modal-diagram-caption" class="text-xs text-slate-600 text-center mt-2 font-medium bg-white/90 py-1.5 px-2.5 rounded-xl border border-stone-200/80">
+                            図解の解説テキスト
+                        </p>
+                    </div>
+
+                    <!-- 判断のポイント -->
+                    <div class="bg-white border border-stone-200 rounded-2xl p-3.5 shadow-2xs">
+                        <h4 class="text-xs font-extrabold text-turf-700 flex items-center gap-1.5 mb-1.5">
+                            <span class="w-5 h-5 rounded-full bg-turf-100 text-turf-700 flex items-center justify-center text-xs">✓</span>
+                            判断のポイント
+                        </h4>
+                        <p id="modal-point" class="text-sm text-slate-700 leading-relaxed">
+                            判断のポイントが入ります。
+                        </p>
+                    </div>
+
+                    <!-- お母さんがやりがちな注意点・落とし穴 -->
+                    <div class="bg-clay-50 border border-clay-200 rounded-2xl p-3.5">
+                        <h4 class="text-xs font-extrabold text-clay-600 flex items-center gap-1.5 mb-1.5">
+                            <span class="w-5 h-5 rounded-full bg-clay-100 text-clay-600 flex items-center justify-center text-xs">!</span>
+                            よくある落とし穴・注意点
+                        </h4>
+                        <p id="modal-pitfall" class="text-sm text-slate-700 leading-relaxed">
+                            注意点が入ります。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- モーダル下部閉じるボタン -->
+                <div class="p-3 bg-white border-t border-stone-200 shrink-0">
+                    <button onclick="closeDetailModal()" class="w-full py-3 bg-navy-800 hover:bg-navy-900 text-white font-bold rounded-xl text-sm active:scale-[0.99] transition">
+                        確認できた！閉じる
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- モーダル2：守備番号早見表（グラウンド配置図付き）             -->
+        <!-- ========================================================== -->
+        <div id="positions-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-navy-900/60 backdrop-blur-xs p-4">
+            <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden animate-fade-in">
+                <div class="bg-turf-600 text-white px-4 py-3 flex items-center justify-between">
+                    <h3 class="font-extrabold text-base flex items-center gap-1.5">
+                        <span>⚾</span> 守備番号（ポジション）早見表
+                    </h3>
+                    <button onclick="closePositionsModal()" class="w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-sm font-bold">✕</button>
+                </div>
+                <div class="p-4">
+                    <!-- グラウンドSVG図 -->
+                    <div class="bg-turf-50 rounded-2xl p-2 border border-turf-100 mb-3">
+                        <svg viewBox="0 0 280 220" class="w-full h-auto">
+                            <!-- 外野の芝生扇形 -->
+                            <path d="M 140 200 L 20 80 A 170 170 0 0 1 260 80 Z" fill="#86EFAC" opacity="0.45"/>
+                            <!-- 内野の土ダイヤモンド -->
+                            <polygon points="140,195 85,140 140,85 195,140" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/>
+                            <!-- ベース -->
+                            <rect x="136" y="191" width="8" height="8" fill="#FFFFFF" stroke="#475569" stroke-width="1"/>
+                            <rect x="191" y="136" width="8" height="8" fill="#FFFFFF" stroke="#475569" stroke-width="1"/>
+                            <rect x="136" y="81" width="8" height="8" fill="#FFFFFF" stroke="#475569" stroke-width="1"/>
+                            <rect x="81" y="136" width="8" height="8" fill="#FFFFFF" stroke="#475569" stroke-width="1"/>
+                            
+                            <!-- ポジションバッジ (1〜9) -->
+                            <!-- 8: センター -->
+                            <g transform="translate(140, 32)">
+                                <circle r="15" fill="#1B5E20"/><text y="4" text-anchor="middle" fill="white" font-size="11" font-weight="bold">8 中</text>
+                            </g>
+                            <!-- 7: レフト -->
+                            <g transform="translate(60, 58)">
+                                <circle r="15" fill="#1B5E20"/><text y="4" text-anchor="middle" fill="white" font-size="11" font-weight="bold">7 左</text>
+                            </g>
+                            <!-- 9: ライト -->
+                            <g transform="translate(220, 58)">
+                                <circle r="15" fill="#1B5E20"/><text y="4" text-anchor="middle" fill="white" font-size="11" font-weight="bold">9 右</text>
+                            </g>
+                            <!-- 6: ショート -->
+                            <g transform="translate(105, 92)">
+                                <circle r="15" fill="#EA580C"/><text y="4" text-anchor="middle" fill="white" font-size="11" font-weight="bold">6 遊</text>
+                            </g>
+                            <!-- 4: セカンド -->
+                            <g transform="translate(175, 92)">
+                                <circle r="15" fill="#EA580C"/><text y="4" text-anchor="middle" fill="white" font-size="11" font-weight="bold">4 二</text>
+                            </g>
+                            <!-- 5: サード -->
+                            <g transform="translate(72, 138)">
+                                <circle r="15" fill="#EA580C"/><text y="4" text-anchor="middle" fill="white" font-size="11" font-weight="bold">5 三</text>
+                            </g>
+                            <!-- 3: ファースト -->
+                            <g transform="translate(208, 138)">
+                                <circle r="15" fill="#EA580C"/><text y="4" text-anchor="middle" fill="white" font-size="11" font-weight="bold">3 一</text>
+                            </g>
+                            <!-- 1: ピッチャー -->
+                            <g transform="translate(140, 140)">
+                                <circle r="15" fill="#1E293B"/><text y="4" text-anchor="middle" fill="white" font-size="11" font-weight="bold">1 投</text>
+                            </g>
+                            <!-- 2: キャッチャー -->
+                            <g transform="translate(140, 204)">
+                                <circle r="14" fill="#1E293B"/><text y="4" text-anchor="middle" fill="white" font-size="11" font-weight="bold">2 捕</text>
+                            </g>
+                        </svg>
+                    </div>
+                    <!-- テキスト一覧 -->
+                    <div class="grid grid-cols-3 gap-1.5 text-xs font-bold text-center">
+                        <div class="bg-stone-100 py-1.5 rounded-lg"><span class="text-turf-700 font-num">1</span> 投(ピッチャー)</div>
+                        <div class="bg-stone-100 py-1.5 rounded-lg"><span class="text-turf-700 font-num">2</span> 捕(キャッチャー)</div>
+                        <div class="bg-stone-100 py-1.5 rounded-lg"><span class="text-turf-700 font-num">3</span> 一(ファースト)</div>
+                        <div class="bg-stone-100 py-1.5 rounded-lg"><span class="text-turf-700 font-num">4</span> 二(セカンド)</div>
+                        <div class="bg-stone-100 py-1.5 rounded-lg"><span class="text-turf-700 font-num">5</span> 三(サード)</div>
+                        <div class="bg-stone-100 py-1.5 rounded-lg"><span class="text-turf-700 font-num">6</span> 遊(ショート)</div>
+                        <div class="bg-stone-100 py-1.5 rounded-lg"><span class="text-turf-700 font-num">7</span> 左(レフト)</div>
+                        <div class="bg-stone-100 py-1.5 rounded-lg"><span class="text-turf-700 font-num">8</span> 中(センター)</div>
+                        <div class="bg-stone-100 py-1.5 rounded-lg"><span class="text-turf-700 font-num">9</span> 右(ライト)</div>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-2.5 text-center">
+                        例：「<strong class="text-slate-700">6-4-3</strong>」＝ ショート(6) → セカンド(4) → ファースト(3) の順でボールが渡った！
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- JavaScript：データ定義・SVG図解ビルダー・UIロジック           -->
+    <!-- ========================================================== -->
+    <script>
+        // 現在の流派スタイル ('waseda' | 'keio')
+        let currentStyle = 'waseda';
+        let currentTab = 'flow';
+        let currentCategory = 'all';
+        let currentModalPlayId = null;
+        let favorites = JSON.parse(localStorage.getItem('score_navi_favs') || '[]');
+
+        // カテゴリ名称マップ
+        const categoryNames = {
+            hit_err: '打撃・ヒット・エラー',
+            k_bb: '三振・四死球・振り逃げ',
+            runner: 'ランナー・盗塁・暴投',
+            bunt_dp: 'バント・犠飛・併殺',
+            sub: '選手交代・守備変更'
+        };
+
+        // ==========================================
+        // 1. スコアマス目 SVG図解ジェネレーター
+        // ==========================================
+        function buildScoreSvg(type, style) {
+            const isWaseda = style === 'waseda';
+            // 共通のスコアマス目フレーム（幅130x高さ130のマスを1つまたは2つ並べて描画）
+            const baseCell = (xOffset, label, contentSvg) => `
+                <g transform="translate(${xOffset}, 18)">
+                    <text x="60" y="-5" text-anchor="middle" font-size="10" font-weight="bold" fill="#475569">${label}</text>
+                    <!-- 外枠 -->
+                    <rect x="0" y="0" width="120" height="120" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+                    <!-- 4分割の薄い補助線（右下＝一塁、右上＝二塁、左上＝三塁、左下＝本塁） -->
+                    <line x1="60" y1="0" x2="60" y2="120" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 2"/>
+                    <line x1="0" y1="60" x2="120" y2="60" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="3 2"/>
+                    <!-- 中央のダイヤモンド（ひし形） -->
+                    <polygon points="60,36 84,60 60,84 36,60" fill="none" stroke="#CBD5E1" stroke-width="1.2"/>
+                    ${contentSvg}
+                </g>
+            `;
+
+            switch (type) {
+                case 'single_hit':
+                    // 単打（右下の一塁欄にヒット記号＋一塁への進塁線）
+                    const hitMark = isWaseda
+                        ? `<line x1="82" y1="92" x2="104" y2="92" stroke="#EA580C" stroke-width="3" stroke-linecap="round"/><text x="93" y="84" text-anchor="middle" font-size="15" font-weight="900" fill="#EA580C">8</text>`
+                        : `<text x="92" y="95" text-anchor="middle" font-size="16" font-weight="900" fill="#EA580C">H8</text>`;
+                    return `<svg viewBox="0 0 150 148" class="w-40 h-auto">${baseCell(15, '打者のマス（センター前ヒット）', `
+                        <!-- 一塁への進塁線 -->
+                        <line x1="60" y1="84" x2="84" y2="60" stroke="#EA580C" stroke-width="3" stroke-linecap="round"/>
+                        ${hitMark}
+                    `)}</svg>`;
+
+                case 'double_hit':
+                    // 二塁打（一塁→二塁へ進塁線＋二塁欄に記号）
+                    const doubleMark = isWaseda
+                        ? `<line x1="80" y1="28" x2="104" y2="28" stroke="#EA580C" stroke-width="3"/><line x1="80" y1="34" x2="104" y2="34" stroke="#EA580C" stroke-width="3"/><text x="92" y="21" text-anchor="middle" font-size="14" font-weight="900" fill="#EA580C">7</text>`
+                        : `<text x="92" y="34" text-anchor="middle" font-size="15" font-weight="900" fill="#EA580C">2B7</text>`;
+                    return `<svg viewBox="0 0 150 148" class="w-40 h-auto">${baseCell(15, '打者のマス（レフト線二塁打）', `
+                        <!-- 一塁・二塁への進塁線 -->
+                        <polyline points="60,84 84,60 60,36" fill="none" stroke="#EA580C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                        ${doubleMark}
+                    `)}</svg>`;
+
+                case 'error_throw':
+                    // 内野ゴロ悪送球（ショート悪送球で一塁セーフ）
+                    return `<svg viewBox="0 0 150 148" class="w-40 h-auto">${baseCell(15, '打者のマス（遊ゴロ悪送球）', `
+                        <!-- 一塁への進塁線 -->
+                        <line x1="60" y1="84" x2="84" y2="60" stroke="#EA580C" stroke-width="3" stroke-linecap="round"/>
+                        <text x="92" y="96" text-anchor="middle" font-size="16" font-weight="900" fill="#EA580C">6E</text>
+                        <text x="92" y="111" text-anchor="middle" font-size="9" font-weight="bold" fill="#64748B">(または E6)</text>
+                    `)}</svg>`;
+
+                case 'fly_error':
+                    // 外野フライ落球エラー
+                    return `<svg viewBox="0 0 150 148" class="w-40 h-auto">${baseCell(15, '打者のマス（レフト落球）', `
+                        <line x1="60" y1="84" x2="84" y2="60" stroke="#EA580C" stroke-width="3" stroke-linecap="round"/>
+                        <text x="92" y="96" text-anchor="middle" font-size="16" font-weight="900" fill="#EA580C">7E</text>
+                        <text x="92" y="111" text-anchor="middle" font-size="9" font-weight="bold" fill="#64748B">(フライ落球)</text>
+                    `)}</svg>`;
+
+                case 'fc':
+                    // フィールダースチョイス（野選）
+                    return `<svg viewBox="0 0 150 148" class="w-40 h-auto">${baseCell(15, '打者のマス（二塁へ投げて野選）', `
+                        <line x1="60" y1="84" x2="84" y2="60" stroke="#EA580C" stroke-width="3" stroke-linecap="round"/>
+                        <text x="92" y="96" text-anchor="middle" font-size="15" font-weight="900" fill="#EA580C">6FC</text>
+                        <text x="92" y="111" text-anchor="middle" font-size="9" font-weight="bold" fill="#64748B">(エラーではない)</text>
+                    `)}</svg>`;
+
+                case 'strikeout':
+                    // 見逃し三振 / 空振り三振
+                    const kSymbol = isWaseda
+                        ? `<text x="60" y="66" text-anchor="middle" font-size="22" font-weight="900" fill="#EA580C">K</text><text x="60" y="106" text-anchor="middle" font-size="9" font-weight="bold" fill="#64748B">空振り:K / 見逃し:反転K</text>`
+                        : `<text x="60" y="66" text-anchor="middle" font-size="20" font-weight="900" fill="#EA580C">SO</text><text x="60" y="106" text-anchor="middle" font-size="9" font-weight="bold" fill="#64748B">見逃しは丸囲み等</text>`;
+                    return `<svg viewBox="0 0 150 148" class="w-40 h-auto">${baseCell(15, '打者のマス（三振アウト）', `
+                        ${kSymbol}
+                        <!-- アウトカウント（Ⅰ） -->
+                        <circle cx="22" cy="98" r="11" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5"/>
+                        <text x="22" y="102" text-anchor="middle" font-size="12" font-weight="900" fill="#EA580C">Ⅰ</text>
+                    `)}</svg>`;
+
+                case 'furinige':
+                    // 振り逃げ（三振＋暴投WPで一塁セーフ）
+                    const kFuri = isWaseda ? 'K' : 'SO';
+                    return `<svg viewBox="0 0 150 148" class="w-40 h-auto">${baseCell(15, '打者のマス（振り逃げ成功）', `
+                        <!-- 一塁へ進塁線 -->
+                        <line x1="60" y1="84" x2="84" y2="60" stroke="#EA580C" stroke-width="3" stroke-linecap="round"/>
+                        <!-- 中央に三振記号、一塁欄にWP -->
+                        <text x="52" y="65" text-anchor="middle" font-size="16" font-weight="900" fill="#1E293B">${kFuri}</text>
+                        <text x="93" y="94" text-anchor="middle" font-size="14" font-weight="900" fill="#EA580C">WP</text>
+                        <text x="93" y="108" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#64748B">(捕逸ならPB)</text>
+                    `)}</svg>`;
+
+                case 'walk_hbp':
+                    // 四球・死球
+                    const bbLabel = isWaseda ? 'B' : 'BB';
+                    return `<svg viewBox="0 0 150 148" class="w-40 h-auto">${baseCell(15, '打者のマス（フォアボール）', `
+                        <line x1="60" y1="84" x2="84" y2="60" stroke="#EA580C" stroke-width="3" stroke-linecap="round"/>
+                        <text x="92" y="96" text-anchor="middle" font-size="18" font-weight="900" fill="#EA580C">${bbLabel}</text>
+                        <text x="92" y="111" text-anchor="middle" font-size="9" font-weight="bold" fill="#64748B">(死球は DB)</text>
+                    `)}</svg>`;
+
+                case 'steal':
+                    // 盗塁（一塁ランナーが3番打者の打席で二塁へ盗塁）
+                    return `<svg viewBox="0 0 280 148" class="w-full max-w-[270px] h-auto">
+                        ${baseCell(10, '① 一塁ランナーのマス', `
+                            <!-- 元の一塁線（黒） -->
+                            <line x1="60" y1="84" x2="84" y2="60" stroke="#1E293B" stroke-width="2"/>
+                            <!-- 二塁への盗塁線（赤） -->
+                            <line x1="84" y1="60" x2="60" y2="36" stroke="#EA580C" stroke-width="3" stroke-linecap="round"/>
+                            <text x="93" y="34" text-anchor="middle" font-size="14" font-weight="900" fill="#EA580C">③S</text>
+                            <text x="92" y="47" text-anchor="middle" font-size="8" font-weight="bold" fill="#64748B">3番打者の時</text>
+                        `)}
+                        ${baseCell(150, '② 今の打者（3番）のマス', `
+                            <text x="60" y="56" text-anchor="middle" font-size="10" font-weight="bold" fill="#64748B">打席は継続中</text>
+                            <text x="60" y="72" text-anchor="middle" font-size="9" fill="#94A3B8">（打者のマスには</text>
+                            <text x="60" y="84" text-anchor="middle" font-size="9" fill="#94A3B8">まだ何も書かない）</text>
+                        `)}
+                    </svg>`;
+
+                case 'wp_pb':
+                    // ワイルドピッチ（WP）・パスボール（PB）
+                    return `<svg viewBox="0 0 150 148" class="w-40 h-auto">${baseCell(15, 'ランナーのマス（暴投で進塁）', `
+                        <line x1="60" y1="84" x2="84" y2="60" stroke="#1E293B" stroke-width="2"/>
+                        <line x1="84" y1="60" x2="60" y2="36" stroke="#EA580C" stroke-width="3" stroke-linecap="round"/>
+                        <text x="92" y="32" text-anchor="middle" font-size="14" font-weight="900" fill="#EA580C">③WP</text>
+                        <text x="92" y="46" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#64748B">(捕手ミスはPB)</text>
+                    `)}</svg>`;
+
+                case 'sac_bunt':
+                    // 送りバント成功（打者は1-3アウト、ランナーは二塁へ）
+                    return `<svg viewBox="0 0 280 148" class="w-full max-w-[270px] h-auto">
+                        ${baseCell(10, '① ランナーのマス（二塁へ）', `
+                            <line x1="60" y1="84" x2="84" y2="60" stroke="#1E293B" stroke-width="2"/>
+                            <line x1="84" y1="60" x2="60" y2="36" stroke="#EA580C" stroke-width="3" stroke-linecap="round"/>
+                            <text x="92" y="34" text-anchor="middle" font-size="14" font-weight="900" fill="#EA580C">②</text>
+                            <text x="92" y="47" text-anchor="middle" font-size="8" font-weight="bold" fill="#64748B">2番打者で進塁</text>
+                        `)}
+                        ${baseCell(150, '② 打者（バントした人）', `
+                            <!-- 犠打のひし形囲み＋1-3 -->
+                            <polygon points="60,42 82,60 60,78 38,60" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.8"/>
+                            <text x="60" y="64" text-anchor="middle" font-size="12" font-weight="900" fill="#EA580C">1-3</text>
+                            <circle cx="22" cy="98" r="11" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5"/>
+                            <text x="22" y="102" text-anchor="middle" font-size="12" font-weight="900" fill="#EA580C">Ⅰ</text>
+                        `)}
+                    </svg>`;
+
+                case 'sac_fly':
+                    // 犠牲フライ（タッチアップ得点）
+                    return `<svg viewBox="0 0 280 148" class="w-full max-w-[270px] h-auto">
+                        ${baseCell(10, '① 三塁ランナー（ホームイン）', `
+                            <polyline points="60,84 84,60 60,36 36,60 60,84" fill="none" stroke="#1E293B" stroke-width="1.8"/>
+                            <line x1="36" y1="60" x2="60" y2="84" stroke="#EA580C" stroke-width="3.2" stroke-linecap="round"/>
+                            <!-- 得点黒丸 -->
+                            <circle cx="60" cy="60" r="8" fill="#EA580C"/>
+                            <text x="25" y="96" text-anchor="middle" font-size="13" font-weight="900" fill="#EA580C">④</text>
+                        `)}
+                        ${baseCell(150, '② 打者（センター犠飛）', `
+                            <polygon points="60,42 82,60 60,78 38,60" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.8"/>
+                            <text x="60" y="65" text-anchor="middle" font-size="14" font-weight="900" fill="#EA580C">8</text>
+                            <text x="92" y="104" text-anchor="middle" font-size="9" font-weight="bold" fill="#EA580C">打点1</text>
+                            <circle cx="22" cy="98" r="11" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5"/>
+                            <text x="22" y="102" text-anchor="middle" font-size="12" font-weight="900" fill="#EA580C">Ⅱ</text>
+                        `)}
+                    </svg>`;
+
+                case 'double_play':
+                    // ダブルプレー（6-4-3併殺打）
+                    return `<svg viewBox="0 0 280 148" class="w-full max-w-[270px] h-auto">
+                        ${baseCell(10, '① 一塁ランナー（二塁封殺）', `
+                            <line x1="60" y1="84" x2="84" y2="60" stroke="#1E293B" stroke-width="2"/>
+                            <!-- 二塁途中でアウト線 -->
+                            <line x1="84" y1="60" x2="72" y2="48" stroke="#EA580C" stroke-width="3"/>
+                            <line x1="67" y1="53" x2="77" y2="43" stroke="#EA580C" stroke-width="2.5"/>
+                            <text x="93" y="34" text-anchor="middle" font-size="12" font-weight="900" fill="#EA580C">6-4</text>
+                            <circle cx="22" cy="98" r="11" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5"/>
+                            <text x="22" y="102" text-anchor="middle" font-size="12" font-weight="900" fill="#EA580C">Ⅰ</text>
+                        `)}
+                        ${baseCell(150, '② 打者（一塁アウト・併殺）', `
+                            <text x="60" y="60" text-anchor="middle" font-size="14" font-weight="900" fill="#EA580C">6-4-3</text>
+                            <text x="60" y="75" text-anchor="middle" font-size="10" font-weight="bold" fill="#EA580C">DP</text>
+                            <circle cx="22" cy="98" r="11" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5"/>
+                            <text x="22" y="102" text-anchor="middle" font-size="12" font-weight="900" fill="#EA580C">Ⅱ</text>
+                        `)}
+                    </svg>`;
+
+                case 'infield_out':
+                    // 普通のゴロ・フライアウト
+                    return `<svg viewBox="0 0 150 148" class="w-40 h-auto">${baseCell(15, '打者のマス（ショートゴロ）', `
+                        <text x="60" y="65" text-anchor="middle" font-size="18" font-weight="900" fill="#EA580C">6-3</text>
+                        <text x="60" y="81" text-anchor="middle" font-size="9" font-weight="bold" fill="#64748B">(フライなら「6」だけ)</text>
+                        <circle cx="22" cy="98" r="11" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5"/>
+                        <text x="22" y="102" text-anchor="middle" font-size="12" font-weight="900" fill="#EA580C">Ⅰ</text>
+                    `)}</svg>`;
+
+                case 'pos_change':
+                    // 守備位置の交代（左側の選手名・守備番号欄のイメージ）
+                    return `<svg viewBox="0 0 260 120" class="w-full max-w-[250px] h-auto">
+                        <rect x="10" y="10" width="240" height="100" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+                        <line x1="55" y1="10" x2="55" y2="110" stroke="#CBD5E1" stroke-width="1.2"/>
+                        <line x1="155" y1="10" x2="155" y2="110" stroke="#CBD5E1" stroke-width="1.2"/>
+                        <line x1="10" y1="60" x2="250" y2="60" stroke="#CBD5E1" stroke-width="1.2"/>
+                        <!-- ヘッダー -->
+                        <text x="32" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#64748B">打順</text>
+                        <text x="105" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#64748B">選手名</text>
+                        <text x="202" y="26" text-anchor="middle" font-size="9" font-weight="bold" fill="#64748B">守備番号</text>
+                        <!-- 1行目 -->
+                        <text x="32" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E293B">1</text>
+                        <text x="105" y="48" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E293B">たろう</text>
+                        <text x="202" y="48" text-anchor="middle" font-size="13" font-weight="900" fill="#EA580C">1 / 3</text>
+                        <!-- 2行目 -->
+                        <text x="32" y="90" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E293B">4</text>
+                        <text x="105" y="90" text-anchor="middle" font-size="12" font-weight="bold" fill="#1E293B">けんた</text>
+                        <text x="202" y="90" text-anchor="middle" font-size="13" font-weight="900" fill="#EA580C">3 / 1</text>
+                    </svg>`;
+
+                case 'pinch_hitter':
+                    // 代打（PH）が出たとき
+                    return `<svg viewBox="0 0 260 120" class="w-full max-w-[250px] h-auto">
+                        <rect x="10" y="10" width="240" height="100" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+                        <line x1="50" y1="10" x2="50" y2="110" stroke="#CBD5E1" stroke-width="1.2"/>
+                        <line x1="175" y1="10" x2="175" y2="110" stroke="#CBD5E1" stroke-width="1.2"/>
+                        <line x1="50" y1="60" x2="250" y2="60" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="3 2"/>
+                        <text x="30" y="64" text-anchor="middle" font-size="13" font-weight="bold" fill="#1E293B">7</text>
+                        <!-- 元の選手 -->
+                        <text x="112" y="40" text-anchor="middle" font-size="11" fill="#64748B" text-decoration="line-through">はるき</text>
+                        <text x="212" y="40" text-anchor="middle" font-size="11" fill="#64748B">9</text>
+                        <!-- 代打の選手 -->
+                        <text x="112" y="88" text-anchor="middle" font-size="12" font-weight="900" fill="#EA580C">そうた</text>
+                        <text x="212" y="88" text-anchor="middle" font-size="13" font-weight="900" fill="#EA580C">PH</text>
+                    </svg>`;
+
+                default:
+                    return '';
+            }
+        }
+
+        // ==========================================
+        // 2. 収録データ（16パターンの実践ガイド）
+        // ==========================================
+        const playsData = [
+            {
+                id: 'single_hit',
+                category: 'hit_err',
+                title: 'クリーンヒット・ポテンヒット（単打・一塁打）',
+                shortDesc: '内野の頭を越えて落ちた、外野の前に飛んだヒット',
+                keywords: 'ヒット 単打 ポテンヒット 一塁打 センター前 レフト前 ライト前',
+                waseda: { symbol: '― と 守備番号（例：―8）', sub: '一塁欄に横線（―）と飛んだ方向の番号' },
+                keio: { symbol: 'H と 守備番号（例：H8）', sub: '一塁欄に「H」と飛んだ方向の番号' },
+                svgType: 'single_hit',
+                diagramCaption: '右下（一塁欄）にヒット記号と飛んだ場所の番号を書き、一塁へ進塁線を引きます。',
+                point: '野手が追いつけずに地面に落ちたらヒットです。グラブに先が触れて落とした場合でも、「無理な体勢でやっと追いついた」プレーならヒットにしてOK！',
+                pitfall: '少年野球では「内野安打」も多いです。ショートが捕って一塁へ全力で投げたけれど打者の足が速くてセーフになった場合は「6（内野安打）」として記録します。'
+            },
+            {
+                id: 'double_hit',
+                category: 'hit_err',
+                title: '二塁打・三塁打（長打を打った！）',
+                shortDesc: '外野の間を抜けて二塁・三塁まで一気に進んだ',
+                keywords: '二塁打 三塁打 ツーベース スリーベース 長打 オーバー',
+                waseda: { symbol: '二本線（＝7） / 三本線', sub: '到達した塁のマスに二本線（三塁打は三本線）' },
+                keio: { symbol: '2B7 / 3B7', sub: '到達した塁のマスに「2B」「3B」＋守備番号' },
+                svgType: 'double_hit',
+                diagramCaption: '一塁を通過して二塁まで進塁線を引き、右上（二塁欄）に記号を書きます。',
+                point: '外野の間を抜けて打者が一気に二塁まで行ったら二塁打です。ただし「単打の打球を外野手がファンブルしている間に二塁へ進んだ」場合は、単打＋エラーになります。',
+                pitfall: '一塁のマスには何も書かず、最終的に止まった「二塁（右上）」または「三塁（左上）」のマスに記号を書くのがポイントです。'
+            },
+            {
+                id: 'error_throw',
+                category: 'hit_err',
+                title: '内野ゴロを一塁へ悪送球してセーフになった',
+                shortDesc: 'ショートやサードが捕ったが、投げた球が逸れてセーフ',
+                keywords: 'エラー 悪送球 暴投 ファースト 逸れた 失策 内野ゴロ',
+                waseda: { symbol: '6E （または E3）', sub: '送球ミスした野手の番号＋E（一塁手捕球ミスならE3）' },
+                keio: { symbol: '6E （または E3）', sub: '失策した野手の守備番号に「E」をつける' },
+                svgType: 'error_throw',
+                diagramCaption: '一塁欄に「誰のエラーで出塁したか（例：ショート悪送球なら6E）」を書き、進塁線を引きます。',
+                point: '「普通の送球なら余裕でアウトにできた」場合はエラー（失策）です。投げた人が悪いなら「6E（遊失）」、捕れる球をファーストが落としたら「3E（一失）」と書きます。',
+                pitfall: 'エラーで出塁したランナーが後にホームインしても、ピッチャーの「自責点」にはなりません。なのでエラーは区別して書いておくと後でとても助かります！'
+            },
+            {
+                id: 'fly_error',
+                category: 'hit_err',
+                title: 'フライを落球（ポロリ）してセーフになった',
+                shortDesc: '外野フライや内野フライをグラブに当てて落とした',
+                keywords: 'フライ 落球 エラー 落とした ポロリ 失策',
+                waseda: { symbol: '7E （レフトが落球なら）', sub: '落球した野手の守備番号＋E' },
+                keio: { symbol: '7E （レフトが落球なら）', sub: '落球した野手の守備番号＋E' },
+                svgType: 'fly_error',
+                diagramCaption: '一塁欄に落とした人の番号＋E（レフトなら7E）を書き、一塁へ線を引きます。',
+                point: '普通のフライを落としたらエラーです。ただし、太陽が目に入ったり強風で完全に見失ってグラブにも触れなかった場合は、ヒット扱いになることがあります。',
+                pitfall: '「キャッチャーフライ（ファウルフライ）を落とした」ときは、打者はまだアウトにならず打席が続きます（エラーは記録しますが、打者のマスはそのまま続けます）。'
+            },
+            {
+                id: 'fc',
+                category: 'hit_err',
+                title: '別の塁へ投げて全員セーフ（フィールダースチョイス）',
+                shortDesc: '一塁へ投げればアウトなのに、二塁へ投げて間に合わなかった',
+                keywords: '野選 フィールダースチョイス FC 別の塁 間に合わない セーフ',
+                waseda: { symbol: '6FC （ショートが判断なら）', sub: 'ボールを処理した野手番号＋FC' },
+                keio: { symbol: '6FC （ショートが判断なら）', sub: 'ボールを処理した野手番号＋FC' },
+                svgType: 'fc',
+                diagramCaption: '一塁欄に「野手番号＋FC」と書き、一塁へ進塁線を引きます。',
+                point: 'エラー（捕球・送球ミス）ではなく、「アウトにしようと別の塁に投げたが、野手の判断が遅れてセーフになった」プレーです。',
+                pitfall: 'エラーと違って「野選（FC）」は打者の打数（打率の分母）にカウントされます。ランナーがいて内野ゴロが起きたときによく出ます。'
+            },
+            {
+                id: 'infield_out',
+                category: 'hit_err',
+                title: '普通のゴロアウト・フライアウト（アウトの基本）',
+                shortDesc: 'ショートゴロで一塁アウト、センターフライでアウトなど',
+                keywords: 'ゴロ フライ ライナー アウト 6-3 4-3 捕った',
+                waseda: { symbol: 'ゴロ：6-3 / フライ：8', sub: 'ゴロはボールが渡った順、フライは捕った番号だけ' },
+                keio: { symbol: 'ゴロ：6-3 / フライ：8', sub: 'ゴロは送球順、フライ・ライナーは捕球番号のみ' },
+                svgType: 'infield_out',
+                diagramCaption: 'マスの中央に番号を書き、左下に今のアウトカウント（Ⅰ、Ⅱ、Ⅲ）を丸囲みで書きます。',
+                point: 'ゴロは「捕った人 - 投げた人（例：ショート→ファーストなら 6-3）」。フライやライナーは他の人に投げないので「捕った人の番号だけ（例：センターフライなら 8）」書きます。',
+                pitfall: 'ファーストゴロをファーストが自分で捕ってそのままベースを踏んだ場合は「3」または「3A（アシストなし）」と書きます。'
+            },
+            {
+                id: 'strikeout',
+                category: 'k_bb',
+                title: '三振（空振り三振・見逃し三振）',
+                shortDesc: '3ストライクでバッターがアウトになった',
+                keywords: '三振 空振り 見逃し K SO ストライク',
+                waseda: { symbol: '空振り：K ／ 見逃し：反転K', sub: '反転Kが書きにくければ「K見」や丸囲みKでもOK' },
+                keio: { symbol: '空振り：SO ／ 見逃し：丸囲みSO', sub: 'Strike Outの略「SO」を使用' },
+                svgType: 'strikeout',
+                diagramCaption: 'マスの中央に三振記号を大きく書き、左下にアウトカウント（Ⅰ、Ⅱ、Ⅲ）を記入します。',
+                point: '空振りか見逃しかを区別しておくと、後からピッチャーやバッターの傾向を振り返るときにとても役立ちます。',
+                pitfall: '三振でもキャッチャーがボールを後ろに逸らしたときは、すぐアウトにならず「振り逃げ」になるチャンスがあるので一塁の動きを見てから書きましょう！'
+            },
+            {
+                id: 'furinige',
+                category: 'k_bb',
+                title: '振り逃げ（三振なのにキャッチャーが逸らして一塁セーフ）',
+                shortDesc: '3ストライク目の球を捕手が落として、打者が一塁へ走った！',
+                keywords: '振り逃げ 三振 暴投 捕逸 逸らした 一塁セーフ WP PB',
+                waseda: { symbol: 'K ＋ WP（または PB）', sub: '中央にK、一塁欄にWP（暴投）かPB（捕逸）' },
+                keio: { symbol: 'SO ＋ WP（または PB）', sub: '中央にSO、一塁欄にWP（暴投）かPB（捕逸）' },
+                svgType: 'furinige',
+                diagramCaption: '三振の記号を書いたうえで、一塁へ進塁線を引き「WP（投手暴投）」または「PB（捕手捕逸）」と書きます。',
+                point: '振り逃げが起きる条件は「①一塁が空いているとき」または「②2アウトのとき（満塁でもOK）」だけです！',
+                pitfall: '打者は一塁に生きていますが、ピッチャーの記録としては「奪三振1」がつきます。アウトカウントは増えないので左下のⅠ・Ⅱ・Ⅲは書きません。'
+            },
+            {
+                id: 'walk_hbp',
+                category: 'k_bb',
+                title: 'フォアボール（四球）・デッドボール（死球）',
+                shortDesc: 'ボール4つで出塁、または体に当たって出塁',
+                keywords: 'フォアボール 四球 デッドボール 死球 B BB DB HBP 押し出し',
+                waseda: { symbol: '四球：B ／ 死球：DB', sub: '一塁欄に記入（死球はDead BallのDB）' },
+                keio: { symbol: '四球：BB ／ 死球：DB（またはHBP）', sub: 'Base on Ballsの「BB」を使用' },
+                svgType: 'walk_hbp',
+                diagramCaption: '右下（一塁欄）に記号を書き、一塁へ進塁線を引きます。',
+                point: 'バッターは打席を完了していますが、打率の計算（打数）には含まれない大切な記録です。',
+                pitfall: '満塁のときにフォアボール・デッドボールが出たら「押し出し」です！一塁・二塁・三塁のランナー全員を1つずつ進塁させ、三塁ランナーに得点（黒丸）をつけます。'
+            },
+            {
+                id: 'steal',
+                category: 'runner',
+                title: '盗塁（ランナーが次の塁へ走ってセーフ）',
+                shortDesc: 'ピッチャーが投げた瞬間にランナーがスタートして進塁',
+                keywords: '盗塁 スチール S 走った 進塁 二盗 三盗',
+                waseda: { symbol: 'S ＋ 打順番号（例：③S）', sub: '進んだ塁のマスに「誰の打席で走ったか」＋S' },
+                keio: { symbol: 'S ＋ 打順番号（例：③S）', sub: 'Stealの「S」に打順の丸数字を添える' },
+                svgType: 'steal',
+                diagramCaption: 'ランナーのマスを進塁させ、進んだ塁の欄に「今の打者の打順番号（③など）＋S」を書きます。',
+                point: '「誰がバッターのときに盗塁したか」が後から分かるように、必ず今の打者の打順番号（①〜⑨）をセットで書きます。',
+                pitfall: 'よく間違えるのが、今のバッターのマスに「S」と書いてしまうこと！盗塁は「ランナーのマス」に書き、バッターのマスは打席が終わるまで空けておきます。'
+            },
+            {
+                id: 'wp_pb',
+                category: 'runner',
+                title: '暴投（WP）と捕逸（PB）でランナーが進んだ',
+                shortDesc: 'キャッチャーがボールを後ろに逸らしている間にランナーが進塁',
+                keywords: 'ワイルドピッチ パスボール 暴投 捕逸 WP PB 後逸 逸らした',
+                waseda: { symbol: '投手ミス：WP ／ 捕手ミス：PB', sub: '進んだ塁のマスに打順番号＋WP（またはPB）' },
+                keio: { symbol: '投手ミス：WP ／ 捕手ミス：PB', sub: 'Wild Pitch（WP）か Passed Ball（PB）' },
+                svgType: 'wp_pb',
+                diagramCaption: 'ランナーのマスを進塁させ、進んだ塁の欄に「打順番号＋WP（またはPB）」を書きます。',
+                point: '見分け方の目安：ワンバウンドや頭上を越えるなど「キャッチャーが捕れない球」ならピッチャー責任の<strong>WP</strong>。「普通に捕れる球を後ろに逸らした」ならキャッチャー責任の<strong>PB</strong>です。',
+                pitfall: 'ボールが逸れたのを見てからランナーが走った場合は盗塁（S）ではなく、WPまたはPBになります。'
+            },
+            {
+                id: 'sac_bunt',
+                category: 'bunt_dp',
+                title: '送りバント成功（犠打・犠牲バント）',
+                shortDesc: 'バントをして自分は一塁でアウト、ランナーを次の塁へ進めた',
+                keywords: 'バント 送りバント 犠打 犠牲バント 1-3 2-3',
+                waseda: { symbol: 'ひし形囲み ＋ 1-3（または 犠1-3）', sub: '打者はアウト、ランナーは進塁線を引く' },
+                keio: { symbol: 'SH ＋ 1-3（またはひし形囲み）', sub: 'Sacrifice Hitの「SH」を使用' },
+                svgType: 'sac_bunt',
+                diagramCaption: 'ランナーのマスを進塁させ（打順番号を記入）、打者のマスにはひし形囲みで処理した守備番号を書きます。',
+                point: '「ランナーを進めるためにバントして、自分は一塁でアウトになった」ときに犠打（犠牲バント）になります。',
+                pitfall: 'バントした打球が内野安打になって打者も一塁でセーフになった場合は、犠打ではなく通常の「ヒット（バントヒット）」として記録します！'
+            },
+            {
+                id: 'sac_fly',
+                category: 'bunt_dp',
+                title: '犠牲フライ（タッチアップで三塁ランナーがホームイン）',
+                shortDesc: '0アウトか1アウトで外野フライを捕られた後、三塁ランナーが走って得点',
+                keywords: '犠牲フライ 犠飛 タッチアップ 得点 ホームイン 打点',
+                waseda: { symbol: 'ひし形囲み ＋ 8（中飛なら）', sub: '三塁ランナーに得点（黒丸）、打者に打点1' },
+                keio: { symbol: 'SF ＋ 8（中飛なら）', sub: 'Sacrifice Flyの「SF」を使用' },
+                svgType: 'sac_fly',
+                diagramCaption: '三塁ランナーのマスを本塁までつないで黒丸（得点）を塗り、打者のマスにひし形囲みで外野番号を書きます。',
+                point: '0アウトまたは1アウトの場面で、外野フライ（またはファウルフライ）が捕られた後にタッチアップでランナーがホームインしたら犠牲フライです。',
+                pitfall: '三塁ランナーがホームインしたときだけ「犠牲フライ」になります。一塁→二塁、二塁→三塁へタッチアップしただけの場合は、普通の「外野フライ（8など）」＋ランナー進塁（打順番号のみ）になります。'
+            },
+            {
+                id: 'double_play',
+                category: 'bunt_dp',
+                title: 'ダブルプレー（併殺打・ゲッツー）',
+                shortDesc: '1つの打球で2人が一気にアウトになった！（例：6-4-3）',
+                keywords: 'ダブルプレー 併殺 ゲッツー 6-4-3 4-6-3 二人アウト',
+                waseda: { symbol: '打者：6-4-3 DP ／ 走者：6-4', sub: '2人それぞれにアウトカウント（ⅠとⅡなど）を書く' },
+                keio: { symbol: '打者：6-4-3 DP ／ 走者：6-4', sub: 'Double Playの「DP」を併記' },
+                svgType: 'double_play',
+                diagramCaption: '一塁ランナーのマスで二塁手前のアウト線と「6-4」、打者のマスに「6-4-3 DP」を書きます。',
+                point: 'ショート(6)→セカンド(4)でまず一塁ランナーがアウトになり、さらにセカンド(4)→ファースト(3)で打者がアウトになった場合、打者欄に「6-4-3」と書きます。',
+                pitfall: 'アウトが2つ増えるので、ランナーのマスと打者のマスの両方に、順番通りアウトカウント（例：Ⅰ と Ⅱ）を書き忘れないようにしましょう！'
+            },
+            {
+                id: 'pos_change',
+                category: 'sub',
+                title: '守備位置の交代（ピッチャーとファーストが入れ替わった）',
+                shortDesc: 'メンバーは同じで、守る場所（ポジション）だけが変わった',
+                keywords: '交代 守備位置 ポジション変更 ピッチャー交代 入れ替え 1 3',
+                waseda: { symbol: '守備番号に斜線（例：1 / 3）', sub: '打順はそのまま、守備番号欄に新しい番号を追記' },
+                keio: { symbol: '守備番号に斜線（例：1 / 3）', sub: '左端の守備番号欄に斜線を引いて新番号を記入' },
+                svgType: 'pos_change',
+                diagramCaption: '選手名は変えず、守備番号の欄に斜線（／）を引いて新しい守備番号を書き足します。',
+                point: '選手の入れ替え（ベンチからの出場）ではなく「グラウンド内の守備位置変更」なので、打順は一切変わりません。',
+                pitfall: 'イニングの途中でピッチャーが変わったときは、「何回の誰の打席から変わったか」が分かるように、スコア欄に太めの区切り線を入れておくと投球回数の計算が楽になります！'
+            },
+            {
+                id: 'pinch_hitter',
+                category: 'sub',
+                title: '代打（ピンチヒッター）が出た！',
+                shortDesc: 'ベンチから新しい選手がバッターとして出てきた',
+                keywords: '代打 ピンチヒッター PH 選手交代 ベンチ 控え',
+                waseda: { symbol: '選手名の下に新選手名 ＋ PH', sub: '守備欄に「PH」と書き、次の守備についたら番号追記' },
+                keio: { symbol: '選手名の下に新選手名 ＋ PH', sub: 'Pinch Hitterの「PH」を記入' },
+                svgType: 'pinch_hitter',
+                diagramCaption: '元の選手名の下（または横）に新しい選手名を書き、守備番号欄に「PH」と記入します。',
+                point: '打順はそのままで選手だけが入れ替わります。その打席の結果は新しい選手の行に書きましょう。',
+                pitfall: '代打で出た選手が次のイニングもそのまま守備につく場合は、次の回が始まるときに「PH / 9（ライトなら）」のように守備番号を書き足します。'
+            }
+        ];
+
+        // ==========================================
+        // 3. 対話型質問フローデータ
+        // ==========================================
+        const flowNodes = {
+            start: {
+                step: 'STEP 1 / 目の前の状況は？',
+                question: '今、何が起きましたか？一番近いものを選んでください',
+                options: [
+                    { label: 'バッターが打った（ヒット・ゴロ・フライ・バント）', icon: '🏏', next: 'batted' },
+                    { label: 'バッターが打たずに終わった（三振・四死球・振り逃げ）', icon: '👀', next: 'no_bat' },
+                    { label: 'ランナーが動いた（盗塁・暴投・パスボール）', icon: '🏃', next: 'runner_moved' },
+                    { label: '選手交代・守備位置の変更があった', icon: '🔄', next: 'substitution' }
+                ]
+            },
+            // --- 分岐A：バッターが打った ---
+            batted: {
+                step: 'STEP 2 / バッターはどうなった？',
+                question: '打ったバッターは「セーフ」と「アウト」どっち？',
+                options: [
+                    { label: 'バッターは「セーフ」になった（出塁した）', icon: '🙌', next: 'batted_safe' },
+                    { label: 'バッターは「アウト」になった', icon: '☝️', next: 'batted_out' }
+                ]
+            },
+            batted_safe: {
+                step: 'STEP 3 / どうしてセーフになった？',
+                question: 'セーフになった一番の理由は何ですか？',
+                options: [
+                    { label: '野手が捕れずに地面に落ちた・間を抜けた（単打）', icon: '✨', playId: 'single_hit' },
+                    { label: '長打で一気に二塁・三塁まで進んだ！', icon: '🔥', playId: 'double_hit' },
+                    { label: '野手がボールをこぼした・悪送球した（エラー）', icon: '💦', playId: 'error_throw' },
+                    { label: '外野フライを野手が落球（ポロリ）した', icon: '🧤', playId: 'fly_error' },
+                    { label: '一塁ではなく別の塁に投げて全員セーフ（野選）', icon: '🤔', playId: 'fc' }
+                ]
+            },
+            batted_out: {
+                step: 'STEP 3 / どんなアウトのなり方？',
+                question: 'アウトになったときの状況を教えてください',
+                options: [
+                    { label: '普通のゴロアウト・フライアウト（1人だけアウト）', icon: '⚾', playId: 'infield_out' },
+                    { label: '送りバントをして、ランナーを進めた', icon: '🎯', playId: 'sac_bunt' },
+                    { label: '外野フライで三塁ランナーがタッチアップ得点した', icon: '🏠', playId: 'sac_fly' },
+                    { label: 'ダブルプレー（ゲッツー）で2人一気にアウト！', icon: '✌️', playId: 'double_play' }
+                ]
+            },
+            // --- 分岐B：打たずに終わった ---
+            no_bat: {
+                step: 'STEP 2 / どんな結果になった？',
+                question: '審判のコールやキャッチャーの動きはどうでしたか？',
+                options: [
+                    { label: '三振でそのままアウトになった（空振り・見逃し）', icon: '❌', playId: 'strikeout' },
+                    { label: '三振なのに捕手が後ろに逸らして一塁へ走った！', icon: '💨', playId: 'furinige' },
+                    { label: 'フォアボール（四球）またはデッドボール（死球）', icon: '🚶', playId: 'walk_hbp' }
+                ]
+            },
+            // --- 分岐C：ランナーが動いた ---
+            runner_moved: {
+                step: 'STEP 2 / どうやって進塁した？',
+                question: 'ランナーが進んだきっかけは何ですか？',
+                options: [
+                    { label: 'ピッチャーが投げた瞬間に走ってセーフ（盗塁）', icon: '⚡', playId: 'steal' },
+                    { label: 'キャッチャーが球を後ろに逸らした（暴投・捕逸）', icon: '🥎', playId: 'wp_pb' }
+                ]
+            },
+            // --- 分岐D：交代 ---
+            substitution: {
+                step: 'STEP 2 / どんな交代？',
+                question: 'ベンチから選手が出ましたか？守備位置だけ変わりましたか？',
+                options: [
+                    { label: '守備位置だけ入れ替わった（投手と一塁の交代など）', icon: '🔁', playId: 'pos_change' },
+                    { label: 'ベンチから代打（ピンチヒッター）が出た', icon: '🧢', playId: 'pinch_hitter' }
+                ]
+            }
+        };
+
+        let flowHistory = ['start'];
+
+        // ==========================================
+        // 4. UIレンダリング＆インタラクション制御
+        // ==========================================
+
+        // 流派切り替え
+        function setNotationStyle(style) {
+            currentStyle = style;
+            const btnW = document.getElementById('style-waseda');
+            const btnK = document.getElementById('style-keio');
+            if (style === 'waseda') {
+                btnW.className = 'px-3 py-1 rounded-md text-xs font-bold transition bg-white text-turf-700 shadow-sm';
+                btnK.className = 'px-3 py-1 rounded-md text-xs font-bold transition text-turf-100 hover:text-white';
+            } else {
+                btnK.className = 'px-3 py-1 rounded-md text-xs font-bold transition bg-white text-turf-700 shadow-sm';
+                btnW.className = 'px-3 py-1 rounded-md text-xs font-bold transition text-turf-100 hover:text-white';
+            }
+            // 開いているビューやモーダルを即時再描画
+            renderPlayList();
+            renderFavorites();
+            if (currentModalPlayId) {
+                openPlayDetail(currentModalPlayId);
+            }
+        }
+
+        // タブ切り替え
+        function switchTab(tab) {
+            currentTab = tab;
+            ['flow', 'list', 'fav'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                const view = document.getElementById(`view-${t}`);
+                if (t === tab) {
+                    btn.className = 'flex-1 py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-clay-500 text-clay-600 bg-clay-50/70 transition flex items-center justify-center gap-1';
+                    view.classList.remove('hidden');
+                } else {
+                    btn.className = 'flex-1 py-2.5 px-2 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition flex items-center justify-center gap-1';
+                    view.classList.add('hidden');
+                }
+            });
+            if (tab === 'list') renderPlayList();
+            if (tab === 'fav') renderFavorites();
+        }
+
+        // フローチャート描画
+        function renderFlow() {
+            const currentNodeKey = flowHistory[flowHistory.length - 1];
+            const node = flowNodes[currentNodeKey];
+            document.getElementById('flow-step-badge').textContent = node.step;
+            document.getElementById('flow-question').textContent = node.question;
+
+            const resetBtn = document.getElementById('flow-reset-btn');
+            const backWrap = document.getElementById('flow-back-wrap');
+            if (flowHistory.length > 1) {
+                resetBtn.classList.remove('hidden');
+                backWrap.classList.remove('hidden');
+            } else {
+                resetBtn.classList.add('hidden');
+                backWrap.classList.add('hidden');
+            }
+
+            const optionsContainer = document.getElementById('flow-options');
+            optionsContainer.innerHTML = node.options.map(opt => {
+                const action = opt.next
+                    ? `advanceFlow('${opt.next}')`
+                    : `openPlayDetail('${opt.playId}')`;
+                const badge = opt.playId
+                    ? `<span class="text-[10px] font-bold bg-clay-100 text-clay-600 px-2 py-0.5 rounded-full shrink-0">書き方を見る →</span>`
+                    : `<span class="text-slate-400 font-bold text-sm shrink-0">›</span>`;
+                return `
+                    <button onclick="${action}" class="w-full text-left bg-ivory hover:bg-clay-50/80 active:scale-[0.99] border border-stone-200 hover:border-clay-300 rounded-2xl p-3.5 transition flex items-center justify-between gap-3 shadow-2xs">
+                        <div class="flex items-center gap-3">
+                            <span class="text-xl shrink-0">${opt.icon}</span>
+                            <span class="text-sm font-bold text-navy-800 leading-snug">${opt.label}</span>
+                        </div>
+                        ${badge}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function advanceFlow(nextKey) {
+            flowHistory.push(nextKey);
+            renderFlow();
+        }
+
+        function prevFlowStep() {
+            if (flowHistory.length > 1) {
+                flowHistory.pop();
+                renderFlow();
+            }
+        }
+
+        function resetFlow() {
+            flowHistory = ['start'];
+            renderFlow();
+        }
+
+        // カテゴリフィルタ切り替え
+        function setCategory(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.className = 'cat-btn bg-turf-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-full shrink-0 shadow-xs transition';
+                } else {
+                    btn.className = 'cat-btn bg-white text-slate-600 border border-stone-200 text-xs font-bold px-3.5 py-1.5 rounded-full shrink-0 transition';
+                }
+            });
+            renderPlayList();
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            renderPlayList();
+        }
+
+        // 一覧カードHTML生成ヘルパー
+        function createPlayCardHtml(play) {
+            const styleData = play[currentStyle];
+            const isFav = favorites.includes(play.id);
+            return `
+                <div onclick="openPlayDetail('${play.id}')" class="bg-white hover:bg-stone-50 active:scale-[0.99] border border-stone-200/90 rounded-2xl p-3.5 shadow-2xs transition cursor-pointer flex items-center justify-between gap-3">
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-1.5 mb-1">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-turf-50 text-turf-700 border border-turf-100">
+                                ${categoryNames[play.category]}
+                            </span>
+                            ${isFav ? '<span class="text-amber-400 text-xs">★</span>' : ''}
+                        </div>
+                        <h3 class="text-sm font-extrabold text-navy-900 leading-snug mb-1">${play.title}</h3>
+                        <p class="text-xs text-slate-500 truncate">${play.shortDesc}</p>
+                    </div>
+                    <div class="bg-clay-50 border border-clay-200/80 rounded-xl px-2.5 py-2 text-center shrink-0 min-w-[78px]">
+                        <span class="block text-[9px] font-bold text-clay-600">記号</span>
+                        <span class="text-xs font-black text-navy-900">${styleData.symbol.split('（')[0]}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 状況別一覧・検索レンダリング
+        function renderPlayList() {
+            const inputEl = document.getElementById('search-input');
+            const query = inputEl ? inputEl.value.trim().toLowerCase() : '';
+            const clearBtn = document.getElementById('search-clear-btn');
+            if (clearBtn) {
+                clearBtn.classList.toggle('hidden', query.length === 0);
+            }
+
+            const filtered = playsData.filter(play => {
+                const matchCat = currentCategory === 'all' || play.category === currentCategory;
+                const matchQuery = !query ||
+                    play.title.toLowerCase().includes(query) ||
+                    play.shortDesc.toLowerCase().includes(query) ||
+                    play.keywords.toLowerCase().includes(query);
+                return matchCat && matchQuery;
+            });
+
+            document.getElementById('list-result-count').textContent = `${filtered.length} 件の書き方ガイド`;
+            const container = document.getElementById('play-list-container');
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-8 text-center border border-stone-200">
+                        <p class="text-2xl mb-2">🔍</p>
+                        <p class="text-sm font-bold text-slate-700 mb-1">一致するプレーが見つかりませんでした</p>
+                        <p class="text-xs text-slate-500">「エラー」「盗塁」「交代」など短い言葉で試してみてください。</p>
+                    </div>
+                `;
+                return;
+            }
+            container.innerHTML = filtered.map(createPlayCardHtml).join('');
+        }
+
+        // お気に入り一覧レンダリング
+        function renderFavorites() {
+            document.getElementById('fav-count-badge').textContent = favorites.length;
+            const container = document.getElementById('fav-list-container');
+            const favPlays = playsData.filter(p => favorites.includes(p.id));
+
+            if (favPlays.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-8 text-center border border-stone-200">
+                        <p class="text-2xl mb-2">☆</p>
+                        <p class="text-sm font-bold text-slate-700 mb-1">まだ登録されていません</p>
+                        <p class="text-xs text-slate-500">よく迷うプレーを開いて、右上の「★」を押すとここに並びます。</p>
+                    </div>
+                `;
+                return;
+            }
+            container.innerHTML = favPlays.map(createPlayCardHtml).join('');
+        }
+
+        // 書き方回答モーダルを開く
+        function openPlayDetail(playId) {
+            const play = playsData.find(p => p.id === playId);
+            if (!play) return;
+            currentModalPlayId = playId;
+
+            const styleData = play[currentStyle];
+            document.getElementById('modal-category-badge').textContent = categoryNames[play.category];
+            document.getElementById('modal-title').textContent = play.title;
+            document.getElementById('modal-style-label').textContent = currentStyle === 'waseda' ? '早稲田式' : '慶應式';
+            document.getElementById('modal-symbol').textContent = styleData.symbol;
+            document.getElementById('modal-symbol-sub').textContent = styleData.sub;
+
+            // SVG図解挿入
+            document.getElementById('modal-svg-container').innerHTML = buildScoreSvg(play.svgType, currentStyle);
+            document.getElementById('modal-diagram-caption').textContent = play.diagramCaption;
+
+            // ポイント・注意点
+            document.getElementById('modal-point').innerHTML = play.point;
+            document.getElementById('modal-pitfall').innerHTML = play.pitfall;
+
+            // お気に入りアイコン状態更新
+            updateModalFavIcon();
+
+            document.getElementById('detail-modal').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+            currentModalPlayId = null;
+        }
+
+        function toggleCurrentFavorite() {
+            if (!currentModalPlayId) return;
+            const idx = favorites.indexOf(currentModalPlayId);
+            if (idx === -1) {
+                favorites.push(currentModalPlayId);
+            } else {
+                favorites.splice(idx, 1);
+            }
+            localStorage.setItem('score_navi_favs', JSON.stringify(favorites));
+            updateModalFavIcon();
+            renderFavorites();
+            if (currentTab === 'list') renderPlayList();
+        }
+
+        function updateModalFavIcon() {
+            const icon = document.getElementById('modal-fav-icon');
+            if (favorites.includes(currentModalPlayId)) {
+                icon.classList.remove('text-slate-300');
+                icon.classList.add('text-amber-400');
+            } else {
+                icon.classList.remove('text-amber-400');
+                icon.classList.add('text-slate-300');
+            }
+        }
+
+        // 守備番号モーダル
+        function openPositionsModal() {
+            document.getElementById('positions-modal').classList.remove('hidden');
+        }
+        function closePositionsModal() {
+            document.getElementById('positions-modal').classList.add('hidden');
+        }
+
+        // 背景タップでモーダルを閉じる
+        document.getElementById('detail-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'detail-modal') closeDetailModal();
+        });
+        document.getElementById('positions-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'positions-modal') closePositionsModal();
+        });
+
+        // 初期描画
+        window.addEventListener('DOMContentLoaded', () => {
+            renderFlow();
+            renderPlayList();
+            renderFavorites();
+        });
+    </script>
+</body>
+</html>
