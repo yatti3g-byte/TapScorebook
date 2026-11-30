@@ -468,7 +468,7 @@
         type="search"
         id="searchInput"
         class="search-input"
-        placeholder="例：振り逃げ、盗塁、バント、エラー、ポテン…"
+        placeholder="例：振り逃げ、盗塁、バント、エラー、内野安打…"
         aria-label="プレーを検索"
       />
       <button type="button" id="clearSearchBtn" class="clear-btn" aria-label="検索をクリア">✕</button>
@@ -529,87 +529,132 @@
     (function () {
       "use strict";
 
-      // P1: localStorageが使えない環境（プライベートブラウズ・制限環境）でも停止しない安全ラッパー
-      const memoryStore = {};
-      const safeStorage = {
-        get(key, fallback) {
-          try {
-            const val = window.localStorage.getItem(key);
-            return val !== null ? JSON.parse(val) : fallback;
-          } catch (e) {
-            return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : fallback;
+      // P1: localStorageへの安全アクセス（直接呼び出し排除・破損データ耐性・型検証）
+      const memoryStore = Object.create(null);
+
+      function isStorageAvailable() {
+        try {
+          if (typeof window === "undefined" || !("localStorage" in window) || window.localStorage === null) {
+            return false;
           }
-        },
-        set(key, value) {
-          memoryStore[key] = value;
+          const testKey = "__tapscorebook_test__";
+          window.localStorage.setItem(testKey, "1");
+          window.localStorage.removeItem(testKey);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      const canUseLocalStorage = isStorageAvailable();
+
+      function readSafeJson(key, validator, fallback) {
+        let raw = null;
+        if (canUseLocalStorage) {
           try {
-            window.localStorage.setItem(key, JSON.stringify(value));
+            raw = window.localStorage.getItem(key);
           } catch (e) {
-            // ストレージ書込不可時はメモリ保持のみで継続
+            raw = null;
           }
         }
-      };
+        if (raw === null && Object.prototype.hasOwnProperty.call(memoryStore, key)) {
+          return memoryStore[key];
+        }
+        if (typeof raw !== "string" || raw.trim() === "") {
+          return fallback;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          if (validator(parsed)) {
+            memoryStore[key] = parsed;
+            return parsed;
+          }
+          return fallback;
+        } catch (e) {
+          // 破損JSONの場合は破損データを破棄しフォールバックで起動継続
+          if (canUseLocalStorage) {
+            try {
+              window.localStorage.removeItem(key);
+            } catch (removeErr) {
+              // ignore
+            }
+          }
+          return fallback;
+        }
+      }
 
-      // P0: 野球記録の正確性を再検証した16件のデータ
+      function writeSafeJson(key, value) {
+        memoryStore[key] = value;
+        if (!canUseLocalStorage) {
+          return;
+        }
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          // 容量超過や制限時もメモリ保持で動作継続
+        }
+      }
+
+      // P0: 再レビュー反映済み全16項目の野球記録データ
       const PLAYS = [
         {
-          id: "hit-infield-gap",
+          id: "infield-hit",
           category: "batted",
           catLabel: "打球・安打・失策",
-          title: "内野の頭を越えるポテンヒット・クリーンヒット",
-          keywords: "ヒット 安打 ポテン クリーンヒット 単打 1B",
+          title: "内野安打（内野ゴロで一塁へ送球されたが間に合わずセーフ）",
+          keywords: "内野安打 ヒット 単打 ボテボテ 深いゴロ 間に合わない 1B H",
           symbols: {
-            waseda: "右下へ赤線（または ― ）＋ 打球方向番号（例：7, 8, 9）",
-            keio: "1B（または H ）＋ 打球方向番号（例：8）"
+            waseda: "右下へ赤線（または ― ）＋ 打球処理した野手番号（例：5, 6, 4 など）",
+            keio: "1B（または H ）＋ 打球処理した野手番号（例：5, 6, 4 など）"
           },
-          conclusionText: "打者を一塁へ進め、安打（シングルヒット）として記録します。",
-          position: "打者マスの右辺（ホーム〜一塁間）に進塁線を引き、右下付近に安打記号と打球が飛んだ守備番号（レフト7・センター8・ライト9）を記入します。",
-          reason: "野手が正常な守備努力をしても捕球できず地面に落ちた場合は安打です。グラブにわずかに触れて落とした場合でも、無理な体勢で追いついた打球であれば公式記録上も安打と判断されます。",
-          diagram: { bases: [1], label: "H / 8", out: "" }
+          conclusionText: "失策（エラー）ではなく安打（シングルヒット）として記録し、打球を処理（または打球方向となった）野手の守備番号を添えます。",
+          position: "打者マスの右辺（ホーム〜一塁間）に進塁線を引き、右下付近に安打記号と打球処理・方向の野手番号（三塁なら5、遊撃なら6など）を記入します。",
+          reason: "野手が通常の守備努力を尽くしても一塁でのアウトに間に合わなかった場合、公式記録員の判断により内野安打となります。「6（遊撃）」と決めつけず、実際に打球を処理した野手や打球方向の守備番号を記入します。なお、送球が悪送球となってセーフになった場合は安打ではなく失策（E）になります。",
+          diagram: { bases: [1], label: "H / 5・6", out: "" }
         },
         {
           id: "error-throwing",
           category: "batted",
           catLabel: "打球・安打・失策",
-          title: "内野ゴロを一塁へ悪送球してセーフになった",
-          keywords: "エラー 失策 悪送球 暴投 送球ミス E",
+          title: "内野ゴロを一塁へ悪送球してセーフになった（送球失策）",
+          keywords: "エラー 失策 悪送球 送球ミス 一塁逸れる E",
           symbols: {
             waseda: "打者：E6（遊撃手の悪送球なら） / 送球欄にも失策を記録",
             keio: "打者：6E（または E6）"
           },
-          conclusionText: "出塁の原因となった野手の守備番号に「E」をつけて記録します（安打にはなりません）。",
-          position: "打者マスの右辺（ホーム〜一塁間）に進塁線を引き、右下に「E＋失策した野手番号」（チーム慣例により番号＋E）を記入します。",
-          reason: "通常の守備行為で確実にアウトにできた打球を、捕球ミスや悪送球でセーフにした場合は失策（エラー）になります。打者の打数（AB）には算入され、打率は下がります。",
+          conclusionText: "通常の守備でアウトにできた送球を逸らして打者走者を生かした場合、送球した野手の失策（E）として記録します。",
+          position: "打者マスの右辺（ホーム〜一塁間）に進塁線を引き、右下に「E＋送球を誤った野手番号」（または「番号＋E」）を記入します。一塁手が捕球できる送球を落とした場合は一塁手の失策（E3 / 3E）になります。",
+          reason: "打球処理自体は間に合っており、悪送球がなければアウトにできたと判断される場合に失策が記録されます。ただし、内野安打のタイミングで無理に一塁へ投げた結果の悪送球で、打者走者が一塁にとどまった場合は「内野安打（進塁なし）」となり失策は記録されません。",
           diagram: { bases: [1], label: "E6", out: "" }
         },
         {
           id: "error-fly-drop",
           category: "batted",
           catLabel: "打球・安打・失策",
-          title: "外野フライを落球して打者が一塁へ生きた",
-          keywords: "フライ 落球 エラー 失策 太陽 風",
+          title: "外野フライを落球して打者が一塁へ生きた（捕球失策）",
+          keywords: "フライ 落球 エラー 失策 太陽 風 E7",
           symbols: {
             waseda: "E7（レフト落球なら）",
             keio: "7E（または E7）"
           },
-          conclusionText: "落球した野手の守備番号に「E」をつけて記録します。",
+          conclusionText: "通常の守備努力で捕球できる飛球を落とした場合、その野手の失策（E）を記録します。",
           position: "打者マスの右辺（ホーム〜一塁間）に進塁線を引き、右下に落球した野手番号とEを記入します。",
-          reason: "普通の守備で捕球できる飛球を落とした場合は失策です。ただし、強い風や太陽・照明と重なり野手が打球を全く見失ってグラブにも触れなかった場合は、記録員判断で安打となるケースがあります。",
+          reason: "普通の守備で確実に捕球できる飛球を落とした場合は失策です。ただし、強い風や太陽・照明と重なって野手が打球を全く見失い、グラブにも触れずに落ちた場合や、全力疾走の末にグラブの先にわずかに触れた程度の場合は、公式記録員の判断で安打となることがあります。",
           diagram: { bases: [1], label: "E7", out: "" }
         },
         {
           id: "fielders-choice",
           category: "batted",
           catLabel: "打球・安打・失策",
-          title: "内野ゴロで一塁ではなく二塁へ投げて全員セーフ（野選）",
-          keywords: "野選 フィールダースチョイス FC 選択 全部セーフ",
+          title: "内野ゴロで一塁ではなく別の塁へ送球し全員セーフ（野選）",
+          keywords: "野選 フィールダースチョイス FC 選択 全部セーフ フィリップスチョイス",
           symbols: {
             waseda: "FC（または 6FC ）",
             keio: "FC（または 6FC ）"
           },
-          conclusionText: "エラーではなく「野手選択（FC：フィールダースチョイス）」として記録します。",
-          position: "打者マスの右辺（ホーム〜一塁間）に進塁線を引き、処理した野手番号とともに「FC」を記入します。先行走者のマスにも進塁理由を記載します。",
-          reason: "一塁へ投げれば打者をアウトにできた状況で、野手が先行走者をアウトにしようと別の塁へ送球し、結果として全員セーフになった場合にFCが記録されます。安打ではなく、打数（AB）には1が加算されます。",
+          conclusionText: "エラー（E）ではなく「野手選択（FC：フィールダースチョイス）」として記録します。",
+          position: "打者マスの右辺（ホーム〜一塁間）に進塁線を引き、処理した野手番号とともに「FC」を記入します。先行走者のマスにも該当打者の打順番号を添えて進塁線を引きます。",
+          reason: "一塁へ送球すれば打者走者をアウトにできた状況で、野手が先行走者をアウトにしようと別の塁へ送球し、失策なく全員がセーフになった場合にFCが記録されます。安打にはならず、打数（AB）には1が算入されます。なお、送球が間に合わずかつ悪送球でさらに進塁させた場合は、FCと失策（E）の両方が記録されます。",
           diagram: { bases: [1], label: "6FC", out: "" }
         },
         {
@@ -622,9 +667,9 @@
             waseda: "3（または 3U ）＋ 中央にアウト番号（Ⅰ・Ⅱ・Ⅲ）",
             keio: "3（または 3U ）＋ アウトカウント"
           },
-          conclusionText: "送球を介さない単独アウト（無補殺刺殺）のため、原則として野手番号「3」のみ（または明示する場合に「3U」）と書きます。",
+          conclusionText: "他の野手の送球（補殺）を介さない単独刺殺のため、野手番号「3」のみ（または明示する場合に「3U」）と記入します。",
           position: "打者マスの中央にアウトカウント（Ⅰ・Ⅱ・Ⅲまたは①〜③）を書き、その付近に「3」（一塁手単独）を記入します。",
-          reason: "野球記録の「A」は補殺（アシスト：送球などでアウトを助けた野手）を意味するため、単独アウトに「3A」と書くのは誤りです。単独アウトは「3」のみ、または「Unassisted（無補殺）」の略で「3U」と表記します。",
+          reason: "野球記録の「A」は補殺（Assist：送球などでアウトを助けた野手）を意味するため、単独アウトに「3A」と書くのは誤りです。単独アウトは「3」のみ、または「Unassisted（無補殺）」の略で「3U」と表記します。",
           diagram: { bases: [], label: "3 (3U)", out: "Ⅰ" }
         },
         {
@@ -639,22 +684,22 @@
           },
           conclusionText: "三振記号とアウトカウント（Ⅰ・Ⅱ・Ⅲ）を記入します。",
           position: "打者マスの中央にアウトカウントを書き、三振の記号を記入します（流派・チームにより空振りと見逃しの書き分けルールが異なります）。",
-          reason: "早稲田式・慶應式・連盟標準で「K」と「SO」の使い分けや反転K（ꓘ）の有無が異なります。迷ったらチーム内で統一されている記号を優先してください。",
+          reason: "早稲田式・慶應式・連盟標準で「K」と「SO」の使い分けや反転K（ꓘ）の有無が異なります。迷ったら所属チーム内で統一されている記号を優先してください。",
           diagram: { bases: [], label: "K / SO", out: "Ⅱ" }
         },
         {
           id: "dropped-third-strike",
           category: "strikeout",
           catLabel: "三振・四死球",
-          title: "振り逃げ（第3ストライクを捕手が後逸して一塁セーフ）",
-          keywords: "振り逃げ 振逃 第3ストライク パスボール ワイルドピッチ K WP PB",
+          title: "振り逃げ（捕手が正規捕球できなかった第三ストライク）",
+          keywords: "振り逃げ 振逃 第3ストライク パスボール ワイルドピッチ K WP PB ワンバウンド 後逸",
           symbols: {
-            waseda: "K（または SO ）＋ 進塁線に WP または PB",
-            keio: "K（または SO ）＋ 進塁線に WP または PB"
+            waseda: "セーフ時：K（または SO ）＋ 進塁線に WP または PB / アウト時：K ＋ 2-3 等",
+            keio: "セーフ時：K（または SO ）＋ 進塁線に WP または PB / アウト時：K ＋ 2-3 等"
           },
-          conclusionText: "投手には「奪三振」を記録しつつ、打者にはアウトカウントを書かず一塁へ進塁線を引きます。",
-          position: "打者マス内に三振記号（K/SO）を小さく書き、ホーム〜一塁間に進塁線を引いて、進塁理由として「WP（暴投）」または「PB（捕逸）」を添えます。",
-          reason: "振り逃げは「無死または1死で一塁が空いているとき」または「2死のとき（一塁走者の有無を問わない）」に第3ストライクを捕手が正規捕球できなかった場合に成立します。一塁へ送球されてアウトになった場合は、三振＋「2-3」等のアウトとして記録します。",
+          conclusionText: "投手には「奪三振」を記録したうえで、打者が一塁へ生きればアウトカウントを書かず進塁線（WP/PB）を引き、一塁でアウトになれば「K＋2-3」等でアウトを記録します。",
+          position: "打者マス内に三振記号（K/SO）を小さく書き、一塁へ生きた場合はホーム〜一塁間に進塁線を引いて進塁理由（WPまたはPB）を添えます。送球やタッグでアウトになった場合はアウトカウントと「2-3」等を記入します。",
+          reason: "振り逃げの対象は「捕手が落とした場合」だけでなく、ワンバウンド投球や逸れた投球など「捕手が正規捕球（地面に触れる前の直接捕球）できなかった第三ストライク全般」です。「無死または1死で一塁に走者がいないとき」または「2死のとき（一塁走者の有無を問わない）」に打者が一塁へ走る権利を得ます。",
           diagram: { bases: [1], label: "K + WP/PB", out: "" }
         },
         {
@@ -692,29 +737,29 @@
           category: "runner",
           catLabel: "走塁・バント",
           title: "キャッチャーが球を逸らしてランナーが進んだ（WP と PB の違い）",
-          keywords: "暴投 捕逸 ワイルドピッチ パスボール WP PB 逸らす 後逸",
+          keywords: "暴投 捕逸 ワイルドピッチ パスボール WP PB 逸らす 後逸 ワンバウンド",
           symbols: {
             waseda: "投手責任：WP / 捕手責任：PB（＋打順番号）",
             keio: "投手責任：WP / 捕手責任：PB（＋打順番号）"
           },
           conclusionText: "盗塁（S）ではなく、投手責任なら「WP」、捕手責任なら「PB」を進塁線に書きます。",
           position: "進塁したランナーのマスの該当辺に進塁線を引き、「WP」または「PB」と、その時の打順番号を記入します。",
-          reason: "公式記録では「捕れる／捕れない」の感覚だけでなく、投球が正規の投球動作から大きく外れ捕手が通常の守備努力で捕球・阻止できなかった場合は投手責任の暴投（WP）、捕手が当然捕球すべき投球を逸らして進塁を許した場合は捕手責任の捕逸（PB）と判断します。なお、投球前から走者がスタートしていた場合は盗塁（S）になることがあります。",
+          reason: "「ワンバウンド＝WP」「捕れる球＝PB」と機械的に分けるのではなく、公式記録では『捕手が通常の守備努力（ordinary effort）で投球を捕球または止められたか』を基準に判断します。捕手が通常の守備努力で止められたはずの投球（軽いワンバウンドを含む）を後逸・落球した場合は捕手責任の捕逸（PB）、通常の守備努力では止められないほど大きく外れた投球（大きく跳ねたワンバウンドや高投・外角大きく外れる球など）は投手責任の暴投（WP）となります。なお、投球前から走者がスタートしていた場合は盗塁（S）になることがあります。",
           diagram: { bases: [1, 2], label: "③WP / PB", out: "" }
         },
         {
           id: "sacrifice-bunt",
           category: "runner",
           catLabel: "走塁・バント",
-          title: "送りバント成功（打者は一塁アウト、ランナーは二塁へ）",
-          keywords: "送りバント 犠打 バント SH SAC 犠牲バント",
+          title: "送りバント（犠打）の書き方と成立条件",
+          keywords: "送りバント 犠打 バント SH SAC 犠牲バント 成立条件",
           symbols: {
             waseda: "犠打記号（◇や△など）＋ 1-3（投ゴロなら）＋ アウト番号",
             keio: "SH（または SAC ）＋ 1-3 ＋ アウト番号"
           },
-          conclusionText: "打者がアウトになり、先行走者が1つ以上進塁した場合に「犠打（送りバント）」として記録します。",
-          position: "打者マスの中央にアウトカウント、犠打の印、処理した野手番号（例：投→一なら 1-3）を書き、ランナーのマスに二塁への進塁線（打順番号つき）を引きます。",
-          reason: "送りバントの成立条件は「無死または1死で、バントによって走者を進塁させ、打者自身が一塁でアウトになること（またはエラーがなければアウトだった場合）」です。バントが安打になった場合は通常の安打、先行走者がフォースアウトになった場合は野選（FC）やゴロアウトになります。",
+          conclusionText: "無死または1死で、バントによって先行走者を1つ以上進塁させ、かつ打者自身が一塁でアウトになった（またはエラーがなければアウトだった）場合に「犠打（SH/SAC）」を記録します。",
+          position: "打者マスの中央にアウトカウント、犠打の印、処理した野手番号（例：投→一なら 1-3）を書き、ランナーのマスに次塁への進塁線（打順番号つき）を引きます。",
+          reason: "打者が一塁でアウトになったことだけで犠打とは判定しません。犠打の成立には①無死または1死であること、②打者に安打で出塁する意図ではなく走者を進める意図のバントであること、③先行走者が1人以上進塁し、誰もフォースアウトやタッグアウトになっていないこと、が必要です。先行走者が進塁先でアウトになった場合は犠打ではなく「野選（FC）」または「バントゴロアウト（打数1）」になります。",
           diagram: { bases: [], label: "SH 1-3", out: "Ⅰ" }
         },
         {
@@ -743,8 +788,8 @@
             keio: "打者：6-4-3 DP ＋ アウト番号 / 一塁走者：二塁上でアウト記号"
           },
           conclusionText: "1つの打球で2つのアウトを取った場合、関わった野手番号をハイフンでつなぎ「DP」を添えます。",
-          position: "一塁走者のマスでは一塁〜二塁の途中でアウト線（止まり線）とアウトカウントを書き、打者マスでは一塁アウトのカウントと「6-4-3 DP」を記入します。",
-          reason: "アウトカウントが2つ進むため、先行走者が何アウト目（例：Ⅰ）、打者走者が何アウト目（例：Ⅱ）かをそれぞれのマスに正確に分けて書くと、イニング合計3アウトの検算がしやすくなります。",
+          position: "一塁走者のマスでは一塁〜二塁の途中でアウト線（止まり線）と先行アウトカウント（例：Ⅰ）および打順番号を書き、打者マスでは2つ目のアウトカウント（例：Ⅱ）と「6-4-3 DP」を記入します。",
+          reason: "アウトカウントが2つ進むため、先行走者が何アウト目（例：Ⅰ）、打者走者が何アウト目（例：Ⅱ）かをそれぞれのマスに分けて書くと、イニング合計3アウトの検算が正確に行えます。なお、無死一・三塁で三塁走者が本塁に生還した併殺（打点がつかないケース）でも、守備側の併殺（DP）自体は記録されます。",
           diagram: { bases: [], label: "6-4-3 DP", out: "Ⅱ" }
         },
         {
@@ -759,7 +804,7 @@
           },
           conclusionText: "走者のマスの進塁線の途中にアウト（行き止まり）の印をつけ、アウトカウントと野手番号を書きます。",
           position: "たとえば一塁走者が二塁盗塁で刺された場合、一塁〜二塁の辺の中央付近で進塁線を止め、その打席の打順番号とアウトカウント、送球番号（例：2-6）を記入します。",
-          reason: "このプレーで3アウト目になった場合、その時打席に立っていた打者は次のイニングの先頭打者として改めて打席に入るため、次イニングの欄に同じ打者を再度記入します。",
+          reason: "このプレーで3アウト目になった場合、その時打席に立っていた打者は打撃を完了していないため、次のイニングの先頭打者として改めて打席に入ります（次イニングの欄に同じ打者を再度記入します）。",
           diagram: { bases: [1], label: "CS 2-6", out: "Ⅲ" }
         },
         {
@@ -774,7 +819,7 @@
           },
           conclusionText: "新しい選手は入っていないため選手名欄は増やさず、守備番号欄に新しい番号を書き加えます。",
           position: "左側の選手一覧にある「守備位置（番号）」の欄に斜線などを引いて新番号を書き、スコア欄の「何回の誰の打席から変わったか」が分かる位置に横線（区切り線）を引きます。",
-          reason: "打順は一切変わらないため、打順表の並びはそのままです。投手が変わった場合は投球回や失点の区切りが重要になるため、いつ交代したかの横線（チェンジ線）を引いておくと集計しやすくなります。",
+          reason: "打順は一切変わらないため、打順表の並びはそのままです。投手が変わった場合は投球回や失点の区切りが重要になるため、いつ交代したかの横線（チェンジ線）を引いておくと投手成績を集計しやすくなります。",
           diagram: { bases: [], label: "守備 1 / 3", out: "" }
         },
         {
@@ -794,20 +839,45 @@
         }
       ];
 
+      const VALID_PLAY_IDS = new Set(PLAYS.map(function (p) { return p.id; }));
+
+      function isValidStyle(val) {
+        return val === "waseda" || val === "keio";
+      }
+
+      function isValidFavorites(val) {
+        return Array.isArray(val) && val.every(function (item) {
+          return typeof item === "string" && VALID_PLAY_IDS.has(item);
+        });
+      }
+
+      // 破損データが含まれていても有効なIDだけを抽出するサニタイズ読込
+      function loadSanitizedFavorites(key) {
+        const rawList = readSafeJson(
+          key,
+          function (v) { return Array.isArray(v); },
+          []
+        );
+        const cleaned = [];
+        for (let i = 0; i < rawList.length; i++) {
+          const item = rawList[i];
+          if (typeof item === "string" && VALID_PLAY_IDS.has(item) && cleaned.indexOf(item) === -1) {
+            cleaned.push(item);
+          }
+        }
+        if (cleaned.length !== rawList.length) {
+          writeSafeJson(key, cleaned);
+        }
+        return cleaned;
+      }
+
       let state = {
-        style: safeStorage.get("tapscorebook_style", "waseda"),
-        favorites: safeStorage.get("tapscorebook_favs", []),
+        style: readSafeJson("tapscorebook_style", isValidStyle, "waseda"),
+        favorites: loadSanitizedFavorites("tapscorebook_favs"),
         category: "all",
         query: "",
         activeModalId: null
       };
-
-      if (!Array.isArray(state.favorites)) {
-        state.favorites = [];
-      }
-      if (state.style !== "waseda" && state.style !== "keio") {
-        state.style = "waseda";
-      }
 
       const cardListEl = document.getElementById("cardList");
       const searchInputEl = document.getElementById("searchInput");
@@ -834,13 +904,16 @@
       }
 
       function toggleFavorite(id) {
+        if (!VALID_PLAY_IDS.has(id)) {
+          return;
+        }
         const idx = state.favorites.indexOf(id);
         if (idx === -1) {
           state.favorites.push(id);
         } else {
           state.favorites.splice(idx, 1);
         }
-        safeStorage.set("tapscorebook_favs", state.favorites);
+        writeSafeJson("tapscorebook_favs", state.favorites);
         renderList();
         if (state.activeModalId === id) {
           updateModalFavButton(id);
@@ -854,24 +927,17 @@
         const label = diagram && diagram.label ? diagram.label : "";
         const out = diagram && diagram.out ? diagram.out : "";
 
-        // ダイヤモンド座標: Home(60,104), 1B(104,60), 2B(60,16), 3B(16,60)
         return `
           <svg width="150" height="120" viewBox="0 0 150 120" aria-label="スコアブック記入イメージ図">
             <rect x="4" y="4" width="142" height="112" rx="8" fill="#f8fafc" stroke="#cbd5e1" />
-            <!-- ベースライン（薄線） -->
             <polygon points="60,16 104,60 60,104 16,60" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
-            <!-- 一塁進塁線 -->
             ${has1 ? '<line x1="60" y1="104" x2="104" y2="60" stroke="#cf222e" stroke-width="3.2" stroke-linecap="round" />' : ""}
-            <!-- 二塁進塁線 -->
             ${has2 ? '<line x1="104" y1="60" x2="60" y2="16" stroke="#cf222e" stroke-width="3.2" stroke-linecap="round" />' : ""}
-            <!-- 塁点 -->
             <circle cx="60" cy="104" r="3" fill="#475569" />
             <circle cx="104" cy="60" r="3.5" fill="${has1 ? "#cf222e" : "#94a3b8"}" />
             <circle cx="60" cy="16" r="3.5" fill="${has2 ? "#cf222e" : "#94a3b8"}" />
             <circle cx="16" cy="60" r="3" fill="#94a3b8" />
-            <!-- アウトカウント -->
             ${out ? `<text x="60" y="65" text-anchor="middle" font-size="16" font-weight="800" fill="#1f2328">${out}</text>` : ""}
-            <!-- 記号ラベル -->
             <text x="112" y="106" text-anchor="end" font-size="11" font-weight="700" fill="#1b5e20">${label}</text>
           </svg>
         `;
@@ -997,13 +1063,12 @@
         modalBackdropEl.classList.remove("open");
       }
 
-      // イベント登録
       styleBtns.forEach(function (btn) {
         btn.addEventListener("click", function () {
           const nextStyle = btn.getAttribute("data-style");
-          if (nextStyle !== "waseda" && nextStyle !== "keio") return;
+          if (!isValidStyle(nextStyle)) return;
           state.style = nextStyle;
-          safeStorage.set("tapscorebook_style", state.style);
+          writeSafeJson("tapscorebook_style", state.style);
           updateStyleUI();
           renderList();
           if (state.activeModalId) {
@@ -1078,7 +1143,6 @@
         }
       });
 
-      // 初期描画
       updateStyleUI();
       renderList();
     })();
