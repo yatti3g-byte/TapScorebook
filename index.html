@@ -705,6 +705,38 @@
       margin-top: 4px;
     }
 
+
+    .section-box.runner-followup-box {
+      background: #f0f9ff;
+      border-color: #bae6fd;
+    }
+
+    .section-box.runner-followup-box .section-label {
+      color: #0369a1;
+    }
+
+    .followup-steps {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-size: 0.86rem;
+    }
+
+    .followup-steps li {
+      margin-bottom: 5px;
+    }
+
+    .followup-link-btn {
+      margin-top: 8px;
+      border: 1px solid #7dd3fc;
+      background: #ffffff;
+      color: #0369a1;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
   </style>
 </head>
 <body>
@@ -813,6 +845,13 @@
         <span class="section-label">③ どこに書くか</span>
         <div id="modalPosition" style="font-size:0.9rem;"></div>
         <div class="diagram-wrap" id="modalDiagram"></div>
+      </div>
+
+      <div class="section-box runner-followup-box" id="modalRunnerFollowupBox" hidden>
+        <span class="section-label">続いて：ランナーはどう書く？</span>
+        <div id="modalRunnerFollowupLead" style="font-size:0.88rem;"></div>
+        <ul class="followup-steps" id="modalRunnerFollowupSteps"></ul>
+        <button type="button" class="followup-link-btn" id="modalRelatedPlayBtn" hidden></button>
       </div>
 
       <div class="section-box reason-box">
@@ -958,6 +997,7 @@
         },
         {
           id: "fielders-choice",
+          runnerFollowup: {'lead': '野選（FC）は、**「バッターのマス」と「狙われた／進んだ先行ランナーのマス」の両方**をつなげて書きます。', 'steps': ['① バッターのマス：一塁へ進塁線を引き、処理した野手番号と「FC」（例：6FC）を書く。', '② 先行ランナーのマス：送球された先の塁へ進塁線を引き、いま打席に立っている打順番号を添える。', '③ 悪送球が絡んでさらに進塁した場合：送球ミスによる進塁があれば失策（E）の判断もあわせて確認する。'], 'relatedId': 'error-throwing', 'relatedLabel': '悪送球でセーフ／進塁した場合（送球失策）を見る ▶'},
           plainSummary: 'ゴロを捕った野手が、一塁のバッターではなく進んでいるランナーを狙って別の塁へ投げ、結果としてみんなセーフになった場面です。',
           situationExample: '例：1アウト一塁でショートゴロ。二塁のランナーをアウトにしようと二塁へ投げたが間に合わず、バッターも一塁でセーフになった。',
           terms: [{'term': '野手選択（FC）', 'desc': '守備側がどのランナーをアウトにするか選んだ結果、誰もアウトにならなかった記録です。安打ではなく打数に入ります。'}],
@@ -1012,6 +1052,7 @@
         },
         {
           id: "dropped-third-strike",
+          runnerFollowup: {'lead': '振り逃げのあとは、**「バッターが一塁へ生きられたか／アウトになったか」と「塁上のランナーがいるか」**をつなげて確認します。', 'steps': ['① バッターのマス：まず三振記号（K/SO）を小さく書き、投手には奪三振を記録する。', '② 一塁へセーフになった場合：アウトカウントは書かず、ホーム〜一塁間に進塁線を引き、WP または PB を添える。', '③ 一塁でアウトになった場合：アウトカウントと送球番号（例：2-3）を書き、その打席で3アウト目になった場合は次の回の先頭打者に同じ打者が入る点に注意する。'], 'relatedId': 'wp-vs-pb', 'relatedLabel': 'WP（暴投）と PB（捕逸）の違いを詳しく見る ▶'},
           plainSummary: '3つ目のストライクになったボールをキャッチャーが正規に捕球できず、条件を満たしているためバッターが一塁へ走れる（または送球でアウトになる）場面です。',
           situationExample: '例：ノーアウトまたは1アウトで一塁が空いているとき（または2アウトのとき）、3ストライク目のボールをキャッチャーが止められず、バッターが一塁へ走った。',
           terms: [{'term': '振り逃げ', 'desc': 'キャッチャーが地面に触れる前の直接捕球できなかった3ストライク目について、一定の条件で打者が一塁へ進めるルールです。'}, {'term': 'WP / PB', 'desc': '投手の暴投（WP）か捕手の捕逸（PB）かを表す記号です。'}],
@@ -1084,6 +1125,7 @@
         },
         {
           id: "sacrifice-bunt",
+          runnerFollowup: {'lead': '送りバントのあとは、**「進んだランナーのマス」に次塁への進塁線と打順番号**をつなげて書きます。', 'steps': ['① バッターのマス：アウトカウント（例：Ⅰ）、犠打の印、処理野手番号（例：1-3）を書く。', '② 先行ランナーのマス：次の塁（例：一塁→二塁）へ進塁線を引き、いま打席に立っている打順番号（例：③）を添える。', '③ もし先行走者が進塁先でアウトになった場合：犠打ではなく「野選（FC）」や「バントゴロアウト」の扱いになるため、その走者の進塁途中にアウト線と打順番号・アウトカウントを書く。'], 'relatedId': 'fielders-choice', 'relatedLabel': '先行走者が進塁先でアウト／全員セーフだった場合（野選）を見る ▶'},
           plainSummary: '0アウトまたは1アウトで、バッターがバントをしてランナーを進め、自分は一塁でアウトになった場面です。',
           situationExample: '例：1アウト一塁でバッターがバント。ピッチャーが捕って一塁へ投げバッターはアウトになり、一塁ランナーは二塁へ進んだ。',
           terms: [{'term': '犠打（送りバント）', 'desc': '0死または1死で、ランナーを進める意図のバントにより走者が1つ以上進み、打者がアウトになった記録です（誰もアウトにならず進塁したかどうかの条件があります）。'}],
@@ -1102,6 +1144,7 @@
         },
         {
           id: "sacrifice-fly",
+          runnerFollowup: {'lead': '犠牲フライのあとは、**「得点する三塁ランナーのマス」で三塁〜本塁の進塁線と得点印**をつなげます。', 'steps': ['① バッターのマス：0死または1死のフライアウトとして、犠飛記号・捕球野手番号（例：8）・アウトカウントを書く。', '② 三塁ランナーのマス：捕球後にタッチアップして三塁〜本塁へ進塁線を引き、その打席の打順番号と得点印（例：●）を記入する。', '③ 他のランナーがいる場合：別塁へ進んだランナーがいれば、その走者のマスにも同じ打順番号で進塁線を引く。'], 'relatedId': 'runner-out-on-base', 'relatedLabel': 'タッチアップで本塁へ突入してアウトになった場合を見る ▶'},
           plainSummary: '0アウトまたは1アウトの外野フライで、三塁ランナーがベースを離れずに待ち、捕球されたあとに走り出してホームへ帰ってきた場面です。',
           situationExample: '例：1アウト三塁でセンターフライ。センターが捕ったのを見て三塁ランナーがスタートし、ホームインして1点が入った。',
           terms: [{'term': '犠牲フライ（犠飛）', 'desc': '0死または1死のフライアウトの間に走者がタッチアップして得点した記録です。打数には入らず打点1がつきます。'}],
@@ -1120,6 +1163,7 @@
         },
         {
           id: "double-play",
+          runnerFollowup: {'lead': 'ダブルプレーは、**「先にアウトになったランナーのマス」→「打者のマス」の順**でアウトカウントをつなぐと整理しやすくなります。', 'steps': ['① 先行ランナーのマス（例：一塁走者）：一塁〜二塁の途中で進塁線を止め、先行したアウトカウント（例：Ⅰ）と打順番号を書く。', '② バッターのマス：2つ目のアウトカウント（例：Ⅱ）と、関わった野手番号＋DP（例：6-4-3 DP）を書く。', '③ 三塁走者が本塁へ帰ってきた場合：無死一・三塁などで本塁生還が絡むときは、三塁〜本塁の進塁線と得点印（ただし打点がつくかどうかの条件に注意）を走者マスに書く。'], 'relatedId': 'runner-out-on-base', 'relatedLabel': '塁間でアウトになった場合の書き方を見る ▶'},
           plainSummary: '1つの打球で、ランナーとバッターの2人が続けてアウトになった場面です。',
           situationExample: '例：1アウト一塁でショートゴロ。ショートが二塁へ投げて一塁ランナーをアウトにし、セカンドから一塁へ送球してバッターもアウトになった。',
           terms: [{'term': '併殺（ダブルプレー・DP）', 'desc': '1つのプレーで2つのアウトを取る守備プレーです。'}],
@@ -1251,6 +1295,11 @@
       const modalAltStyleEl = document.getElementById("modalAltStyle");
       const modalPositionEl = document.getElementById("modalPosition");
       const modalDiagramEl = document.getElementById("modalDiagram");
+      const modalRunnerFollowupBoxEl = document.getElementById("modalRunnerFollowupBox");
+      const modalRunnerFollowupLeadEl = document.getElementById("modalRunnerFollowupLead");
+      const modalRunnerFollowupStepsEl = document.getElementById("modalRunnerFollowupSteps");
+      const modalRelatedPlayBtnEl = document.getElementById("modalRelatedPlayBtn");
+      let currentRelatedPlayId = null;
       const toggleReasonBtnEl = document.getElementById("toggleReasonBtn");
       const modalReasonWrapEl = document.getElementById("modalReasonWrap");
       const modalReasonEl = document.getElementById("modalReason");
@@ -1494,6 +1543,29 @@
         modalPositionEl.textContent = play.position;
         modalDiagramEl.innerHTML = buildDiamondSvg(play.diagram);
 
+        // 続いて：ランナーはどう書く？（複雑パターン連動）
+        if (play.runnerFollowup && Array.isArray(play.runnerFollowup.steps)) {
+          modalRunnerFollowupBoxEl.hidden = false;
+          modalRunnerFollowupLeadEl.innerHTML = play.runnerFollowup.lead.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+          modalRunnerFollowupStepsEl.innerHTML = play.runnerFollowup.steps.map(function (st) {
+            return "<li>" + st + "</li>";
+          }).join("");
+          if (play.runnerFollowup.relatedId && play.runnerFollowup.relatedLabel) {
+            currentRelatedPlayId = play.runnerFollowup.relatedId;
+            modalRelatedPlayBtnEl.hidden = false;
+            modalRelatedPlayBtnEl.textContent = play.runnerFollowup.relatedLabel;
+          } else {
+            currentRelatedPlayId = null;
+            modalRelatedPlayBtnEl.hidden = true;
+          }
+        } else {
+          modalRunnerFollowupBoxEl.hidden = true;
+          modalRunnerFollowupLeadEl.innerHTML = "";
+          modalRunnerFollowupStepsEl.innerHTML = "";
+          currentRelatedPlayId = null;
+          modalRelatedPlayBtnEl.hidden = true;
+        }
+
         // ④ なぜその記録になるか（段階表示）
         modalReasonEl.textContent = play.reason;
         if (Array.isArray(play.terms) && play.terms.length > 0) {
@@ -1605,6 +1677,16 @@
       document.addEventListener("keydown", function (e) {
         if (e.key === "Escape" && state.activeModalId) {
           closeModal();
+        }
+      });
+
+      modalRelatedPlayBtnEl.addEventListener("click", function () {
+        if (currentRelatedPlayId) {
+          selectedPlayId = currentRelatedPlayId;
+          renderList();
+          openModal(currentRelatedPlayId);
+          const sheet = document.getElementById("modalSheet");
+          if (sheet) sheet.scrollTop = 0;
         }
       });
 
